@@ -294,14 +294,20 @@
   }
   #passiveInfoBox {
     position: absolute; top: 58px; left: 6px; z-index: 21; max-width: 256px;
-    display: flex; align-items: center; gap: 8px;
+    display: flex; align-items: flex-start; gap: 7px;
     background: rgba(20,23,31,0.85);
     border: 1px solid #3a4258; border-radius: 8px;
-    padding: 6.4px 9.6px; font-size: 9px; color: #e8e6d9;
+    padding: 4px 9px; font-size: 10px; color: #e8e6d9;
+    cursor: pointer; user-select: none; -webkit-user-select: none;
   }
-  #passiveIcon { font-size: 14px; flex-shrink: 0; }
+  #passiveInfoBox:hover { border-color: #f2c14e; }
+  #passiveIcon { font-size: 13px; flex-shrink: 0; line-height: 1.25; }
+  .passive-head { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
   #passiveName { color: #f2c14e; }
-  #passiveDesc { color: #9ec4ff; line-height: 1.35; }
+  #passiveShort { color: #9ec4ff; font-weight: bold; }
+  #passiveChevron { color: #6a7284; font-size: 9px; margin-left: auto; padding-left: 3px; }
+  #passiveDesc { display: none; color: #9ec4ff; line-height: 1.35; margin-top: 3px; white-space: normal; }
+  #passiveInfoBox.expanded #passiveDesc { display: block; }
   #golemTipBox {
     position: absolute; top: 106px; left: 8px;
     z-index: 60; max-width: 190px;
@@ -559,25 +565,55 @@
   #honorableColStart.podium-side { order: 3; }
   #duoColStart.podium-side, #honorableColStart.podium-side { width: 190px; flex: 0 0 190px; }
   .podium-wrap { display: flex; align-items: flex-end; justify-content: center; gap: 14px; margin: 4px 0 22px; }
-  /* Duo + podium + honorable side-by-side needs roughly 190+358+190+28 =~
-     766px of breathing room. Below that (phones, and the browser window
-     just outside fullscreen on desktop), podium keeps its own row (it's
-     the widest, and the most fun to see first), the per-hero top-10
-     columns come right after it, and Duo + Honorable — the two lowest-
-     priority lists — move down to a single paired row at the very
-     bottom, out of the way of the more useful per-hero lists. */
-  @media (max-width: 800px) {
-    #startLbCard { display: flex; flex-wrap: wrap; }
-    #startLbCard > h2 { flex: 1 0 100%; }
-    .podium-row { display: contents; }
-    .podium-wrap { order: 1; flex: 1 0 100%; }
-    #leaderboardListStart { order: 2; }
-    .podium-pair { display: flex; gap: 14px; order: 3; flex: 1 0 100%; justify-content: center; }
-    #startLbCard > .backBtn { order: 4; flex: 1 0 100%; }
-    #duoColStart.podium-side, #honorableColStart.podium-side {
-      width: calc(50% - 7px); flex: 1 1 calc(50% - 7px); min-width: 0;
-    }
+  /* Phone / small window: the wide column layout is replaced by a tabbed view
+     (one list at a time, big readable rows). Both layouts are rendered;
+     CSS decides which one is visible. */
+  .lb-mobile { display: none; width: 100%; max-width: 760px; margin: 0 auto; }
+  .lbm-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 5px; margin-bottom: 6px; }
+  .lbm-tab {
+    background: #1e2330; border: 1px solid #3a4258; color: #9aa3b5; border-radius: 8px;
+    padding: 6px 4px; font-size: 12px; font-weight: bold; cursor: pointer;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+  .lbm-tab.active { background: #2a2f42; border-color: #f2c14e; color: #f2c14e; }
+  .lbm-hint { text-align: center; font-size: 10.5px; color: #6a7284; margin: 0 0 6px; }
+  .lbm-list { columns: 2; column-gap: 10px; }
+  .lbm-row {
+    display: flex; align-items: center; gap: 8px; break-inside: avoid;
+    background: #181c26; border: 1px solid #262c3a; border-radius: 8px;
+    padding: 7px 10px; margin-bottom: 5px; font-size: 13.5px;
+  }
+  .lbm-row.clickable { cursor: pointer; }
+  .lbm-row.clickable:active, .lbm-row.clickable:hover { background: #232838; border-color: #3a4258; }
+  .lbm-rank { width: 26px; text-align: center; font-weight: bold; color: #6a7284; flex-shrink: 0; }
+  .lbm-icon { flex-shrink: 0; font-size: 14px; }
+  .lbm-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e8e6d9; }
+  .lbm-val { flex-shrink: 0; color: #f2c14e; font-weight: bold; font-variant-numeric: tabular-nums; }
+  .lbm-empty { text-align: center; color: #6a7284; padding: 22px 0; font-size: 13px; }
+  .lbm-podium { display: flex; justify-content: center; align-items: flex-end; gap: 10px; padding-top: 4px; }
+  .lbm-pod {
+    flex: 1; max-width: 170px; min-width: 0; background: #181c26; border: 1px solid #2e3444;
+    border-radius: 10px; padding: 8px 6px 10px; text-align: center; cursor: pointer;
+  }
+  .lbm-pod.r1 { border-color: #f2c14e; padding-top: 16px; background: #221f15; }
+  .lbm-pod.r2 { border-color: #b8c0d0; }
+  .lbm-pod.r3 { border-color: #cd7f32; }
+  .lbm-pod canvas { width: 46px; height: 46px; display: block; margin: 0 auto 2px; }
+  .lbm-pod-medal { font-size: 18px; line-height: 1; }
+  .lbm-pod-name { font-weight: bold; font-size: 13px; color: #e8e6d9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lbm-pod-hero { font-size: 10.5px; color: #9aa3b5; }
+  .lbm-pod-time { color: #f2c14e; font-weight: bold; font-size: 13px; margin-top: 2px; }
+  .lbm-row .lbDelete { padding-left: 2px; }
+  @media (max-width: 800px), (max-height: 500px) {
+    .lb-mobile { display: block; }
+    #startLbCard .podium-row, #leaderboardListStart, #leaderboardList { display: none !important; }
+    #startLbOverlay { padding: 6px; }
+    #startLbCard { padding: 10px 12px !important; max-height: 96vh !important; }
+    #startLbCard > h2 { font-size: 17px; margin: 0 0 8px; }
+    #startLbCard > .backBtn { display: none; }
+    #highscoreBox { width: 100%; }
+  }
+  @media (max-width: 540px) { .lbm-list { columns: 1; } }
   .podium-slot { display: flex; flex-direction: column; align-items: center; width: 110px; }
   .podium-slot.clickable { cursor: pointer; }
   .podium-slot.clickable:hover .podium-icon { filter: brightness(1.15); }
@@ -597,30 +633,51 @@
     align-items: center; justify-content: center; padding: 16px;
     pointer-events: none;
   }
-  #firstTimeModal, #tutorialOverlay {
-    position: fixed; inset: 0; z-index: 90; display: none;
-    align-items: center; justify-content: center; padding: 16px;
+  /* ---------- Tutorial (valfri övningsrunda) ---------- */
+  #tutPanel {
+    position: fixed; top: 84px; left: 50%; transform: translateX(-50%); z-index: 95;
+    width: min(470px, 92vw); display: none;
+    background: rgba(18,21,29,0.96); border: 1px solid #f2c14e; border-radius: 10px;
+    padding: 9px 14px 11px; color: #e8e6d9; font-size: 13px; line-height: 1.45;
+    box-shadow: 0 6px 22px rgba(0,0,0,0.55); pointer-events: none;
   }
-  #firstTimeModal .card, #tutorialOverlay .card {
-    background: #14171f; border: 1px solid #f2c14e; border-radius: 12px;
-    padding: 20px; max-width: 420px; width: 100%; text-align: center;
+  #tutPanel button { pointer-events: auto; }
+  .tut-head { display: flex; align-items: center; gap: 8px; font-size: 10.5px; color: #9aa3b5; margin-bottom: 4px; }
+  .tut-bar { flex: 1; height: 4px; background: #262c3a; border-radius: 3px; overflow: hidden; }
+  .tut-bar i { display: block; height: 100%; width: 0; background: #f2c14e; transition: width 0.3s; }
+  #tutQuit { background: none; border: 1px solid #3a4258; color: #9aa3b5; border-radius: 6px; font-size: 10.5px; padding: 2px 7px; cursor: pointer; }
+  #tutQuit:hover { border-color: #ff8a8a; color: #ff8a8a; }
+  #tutTitle { font-weight: bold; color: #f2c14e; font-size: 14.5px; }
+  #tutText { margin-top: 3px; color: #cfd3dc; }
+  #tutShort { display: none; color: #cfd3dc; font-size: 12px; }
+  #tutProgress { margin-top: 5px; font-weight: bold; color: #7fd858; }
+  #tutProgress:empty { display: none; }
+  .tut-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; flex-wrap: wrap; }
+  .tut-btns:empty { display: none; }
+  .tut-btns button { background: #f2c14e; color: #14171f; border: none; border-radius: 7px; padding: 7px 14px; font-weight: bold; font-size: 13px; cursor: pointer; }
+  .tut-btns button.alt { background: #2a2f42; color: #e8e6d9; border: 1px solid #3a4258; }
+  #tutPanel.done { border-color: #7fd858; }
+  /* Desktop: dockad till vänster så att mitten (runt hjälten) är fri.
+     Kompakt läge (när en butik/level-up är öppen) ligger överst i mitten. */
+  #tutPanel { left: 8px; top: 96px; transform: none; width: min(380px, 34vw); }
+  #tutPanel.compact { top: 6px; left: 50%; transform: translateX(-50%); width: min(470px, 92vw); padding: 5px 12px 6px; }
+  #tutPanel.compact #tutText, #tutPanel.compact #tutProgress, #tutPanel.compact .tut-head, #tutPanel.compact .tut-btns { display: none; }
+  #tutPanel.compact #tutShort { display: block; }
+  #tutPtrArrow {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+    font-size: 22px; color: #f2c14e; display: none; text-shadow: 0 1px 3px #000; line-height: 1;
   }
-  #firstTimeModal h2 { color: #f2c14e; margin-top: 0; }
-  #firstTimeModal .btnRow { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
-  #firstTimeModal .btnRow button {
-    flex: 1; padding: 10px; font-size: 15px; border-radius: 8px; border: 1px solid #3a4258;
-    background: #1e2330; color: #e8e6d9; cursor: pointer;
+  .tut-start-btn { text-align: center; border-color: #4f7a46 !important; background: #1b2a1f !important; margin-bottom: 10px !important; }
+  .tut-start-btn:hover { border-color: #7fd858 !important; }
+  @media (max-height: 500px) {
+    /* Telefon: längst ner i mitten, mellan förmågorna och inventoryt, så att hjälten och grisarna syns. */
+    #tutPanel { top: auto; bottom: 4px; left: 46%; transform: translateX(-50%); width: min(460px, 56vw); font-size: 11.5px; padding: 6px 10px 7px; }
+    body.tut-on #mobileHint { display: none !important; }
+    #tutPanel.compact { top: 4px; bottom: auto; left: 50%; width: min(420px, 60vw); }
+    #tutTitle { font-size: 12.5px; }
+    .tut-btns { margin-top: 5px; }
+    .tut-btns button { padding: 5px 11px; font-size: 12px; }
   }
-  #firstTimeModal .btnRow button:hover { border-color: #f2c14e; }
-  #tutorialOverlay { pointer-events: none; }
-  #tutorialOverlay .card { pointer-events: auto; text-align: left; }
-  #tutorialOverlay h3 { color: #f2c14e; margin: 0 0 8px 0; }
-  #tutorialOverlay p { color: #c8ccd6; font-size: 13px; line-height: 1.5; margin: 0 0 12px 0; }
-  #tutorialOverlay button {
-    padding: 8px 16px; font-size: 14px; border-radius: 8px; border: 1px solid #3a4258;
-    background: #1e2330; color: #e8e6d9; cursor: pointer; float: right;
-  }
-  #tutorialOverlay button:hover { border-color: #f2c14e; }
   #tutorialPointer {
     position: fixed; z-index: 89; width: 46px; height: 46px; pointer-events: none;
     display: none; transform: translate(-50%,-50%);
@@ -1047,10 +1104,11 @@
         </button>
       </div>
     </div>
-    <div id="passiveInfoBox">
+    <div id="passiveInfoBox" onclick="togglePassiveInfo()" title="Tryck för mer info">
       <span id="passiveIcon">✨</span>
-      <div style="flex:1">
-        <b id="passiveName">Passiv</b><br><span id="passiveDesc"></span>
+      <div style="flex:1;min-width:0">
+        <div class="passive-head"><b id="passiveName">Passiv</b><span id="passiveShort"></span><span id="passiveChevron">▸</span></div>
+        <div id="passiveDesc"></div>
       </div>
     </div>
     <div id="golemTipBox">
@@ -1155,26 +1213,15 @@
   </div>
 </div>
 
-<div id="firstTimeModal">
-  <div class="card">
-    <h2>👋 Välkommen!</h2>
-    <p style="color:#c8ccd6;font-size:13px;">Spelar du Kinguin's Försvar för första gången?</p>
-    <div class="btnRow">
-      <button onclick="answerFirstTime(true)">Ja</button>
-      <button onclick="answerFirstTime(false)">Nej</button>
-    </div>
-  </div>
+<div id="tutPanel">
+  <div class="tut-head"><span id="tutStepNum"></span><div class="tut-bar"><i id="tutBarFill"></i></div><button id="tutQuit" onclick="tutQuit()">Avsluta ✕</button></div>
+  <div id="tutTitle"></div>
+  <div id="tutShort"></div>
+  <div id="tutText"></div>
+  <div id="tutProgress"></div>
+  <div class="tut-btns" id="tutBtns"></div>
 </div>
-
-<div id="tutorialOverlay">
-  <div class="card">
-    <h3 id="tutorialTitle"></h3>
-    <p id="tutorialText"></p>
-    <button onclick="advanceTutorial()">Nästa</button>
-    <div style="clear:both;"></div>
-  </div>
-</div>
-<div id="tutorialPointer"></div>
+<div id="tutorialPointer"><span id="tutPtrArrow">➤</span></div>
 
 <div id="overlay">
   <h2>Portalen är öppen!</h2>
@@ -1212,6 +1259,7 @@
     <div id="highscoreStatus"></div>
     <h3 style="margin:14px 0 6px;color:#f2c14e;font-size:13px;">Topplista <span onclick="toggleAdminMode()" style="cursor:pointer;font-size:11px;color:#7a8494;" title="Admin">🔒</span></h3>
     <div id="leaderboardList" class="lb-columns">Laddar...</div>
+    <div class="lb-mobile" id="lbMobileGameOver"></div>
   </div>
   <button onclick="location.reload()">Spela igen</button>
 </div>
@@ -1326,6 +1374,7 @@
   <div class="card" id="startCard">
     <h2>🛡️ Kinguin's Försvar</h2>
     <div id="startHeroPick">
+      <button class="mode-btn tut-start-btn" onclick="startTutorial()"><b>🎓 Tutorial — ny här?</b>Lär dig spelet steg för steg på en övningsbana (med Kinguin). Inget sparas i topplistan.</button>
       <p style="text-align:center;font-size:12.5px;color:#9aa3b5;">Välj din hjälte:</p>
       <div class="hero-pick-grid">
         <button class="mode-btn" onclick="pickHero('kinguin')"><b>🐧👑 Kinguin</b>Robust närstridskung. Tar mindre skada och slår hårdare på nära håll, samt tjänar guld på varje träff. Kan frysa fiender, läka sig själv och rida en isbjörn.</button>
@@ -1387,6 +1436,7 @@
 </div>
 <div id="startLbOverlay" style="display:none;">
   <div class="card" id="startLbCard">
+    <button class="modalCloseX" onclick="closeStartLeaderboard()" title="Stäng">✕</button>
     <h2>🏆 Topplista <span onclick="toggleAdminMode()" style="cursor:pointer;font-size:12px;color:#7a8494;" title="Admin">🔒</span></h2>
     <div class="podium-row">
       <div class="podium-pair" id="podiumPair">
@@ -1396,6 +1446,7 @@
       <div id="podiumStart" class="podium-wrap"></div>
     </div>
     <div id="leaderboardListStart" class="lb-columns">Laddar...</div>
+    <div class="lb-mobile" id="lbMobileStart"></div>
     <button class="backBtn" onclick="closeStartLeaderboard()">← Tillbaka</button>
   </div>
 </div>
@@ -2488,6 +2539,7 @@ function setGameMode(mode){
     : 'Klassiskt läge: försvara portalen mot oändliga vågor av grisar.';
 }
 function scaleMinutes(){
+  if(tut.active && !tut.freePlay) return 1; // tutorialens grisar har fast, låg styrka
   // Enemy scaling in the arena follows the round number instead of the
   // clock (the clock keeps running while you shop in the free zone).
   return gameMode==='arena' ? Math.max(0, (arenaRound-1)*0.75) : gameTime/60;
@@ -2639,6 +2691,9 @@ let tutorialPendingFirstPig = false;
 let tutorialSteps = [];
 let tutorialStepIndex = -1;
 let tutorialCameraTarget = null;
+// Valfri tutorial (se "TUTORIAL" längre ner). freePlay = spelaren valde att
+// fortsätta öva med vanliga vågor efter genomgången.
+const tut = { active:false, freePlay:false, steps:[], idx:-1, doneT:0, marker:null, total:0, usableCount:0, chestPos:null, lastText:'', lastProgress:'' };
 let gameStarted = false;
 
 let pigs = [];
@@ -4270,26 +4325,16 @@ function startGame(){
   resizeDesktopCanvas();
   updateCamera();
   draw();
-  if(isMultiplayer || gameMode==='arena'){
-    // Ingen tutorial/first-time-fråga i multiplayer eller i Arena.
-    answerFirstTime(false);
-  } else {
-    awaitingFirstTimeAnswer = true;
-    document.getElementById('firstTimeModal').style.display = 'flex';
-  }
-}
-function answerFirstTime(isFirstTime){
-  tutorialMode = isFirstTime;
-  document.getElementById('firstTimeModal').style.display = 'none';
-  awaitingFirstTimeAnswer = false;
+  applyPassiveExpanded();
   lastT = performance.now();
   if(isMultiplayer){
     document.getElementById('mpBadge').style.display = 'inline-block';
     document.getElementById('mpBadge').textContent = isHost ? '🌐 Värd' : '🌐 Ansluten';
   }
+  // Tutorialen startas bara via knappen på startskärmen — ingen fråga vid varje spelstart.
+  if(tut.active){ tutBegin(); return; }
   showFullscreenTip();
   setTimeout(showKeyboardTip, 30000);
-  if(tutorialMode) tutorialPendingFirstPig = true;
 }
 function showFullscreenTip(){
   if(uiMode==='exp') return; // Exp UI visar inga nybörjartips
@@ -4340,65 +4385,338 @@ function worldToScreen(wx, wy){
   const cy = (wy - camera.y) * effectiveZoom();
   return { x: cx * (rect.width/canvas.width) + rect.left, y: cy * (rect.height/canvas.height) + rect.top };
 }
-function positionTutorialPointerWorld(wx, wy){
-  const pos = worldToScreen(wx, wy);
+// ================= TUTORIAL =================
+// Valfri, guidad övningsrunda som startas med "🎓 Tutorial" på startskärmen
+// (bara solo). Den använder vanliga kartan men styr själv vilka grisar som
+// kommer och när, så att spelaren lär sig ett moment i taget. Informationssteg
+// har en "Nästa"-knapp; uppgiftssteg klaras av automatiskt när spelaren gjort
+// det som efterfrågas. Inga resultat sparas i topplistan.
+const TUT_TOUCH = window.matchMedia('(pointer: coarse)').matches;
+function tutScripted(){ return tut.active && !tut.freePlay; }
+function tutAlivePigs(){ let n=0; for(const p of pigs) if(p.tut && p.hp>0) n++; return n; }
+function tutPigCentroid(){
+  let sx=0, sy=0, n=0;
+  for(const p of pigs){ if(!p.tut || p.hp<=0) continue; const pos = pigPos(p); sx+=pos.x; sy+=pos.y; n++; }
+  return n ? {x:sx/n, y:sy/n} : null;
+}
+function tutLevelupOpen(){ return document.getElementById('levelupOverlay').style.display === 'flex'; }
+function tutPauseMenuOpen(){ return document.getElementById('pauseInfoOverlay').style.display === 'flex'; }
+function tutActiveAbility(){
+  if(hero.abilityLevels[1]>0) return 1;
+  if(hero.abilityLevels[2]>0) return 2;
+  return 0;
+}
+function tutEnsureActiveAbility(){
+  // Valde spelaren den passiva förmågan (Plundring) får de även Zombie Penguins,
+  // så att det finns en aktiv förmåga att öva på.
+  if(!tutActiveAbility()){
+    hero.abilityLevels[1] = 1;
+    floaters.push({x:hero.x, y:hero.y-30, text:'Du fick även Zombie Penguins!', life:1.8, vy:-25, color:'#f2c14e'});
+  }
+  hero.mana = hero.maxMana;
+  updateUI();
+}
+function tutUsableCount(){
+  let n = 0;
+  for(const it of (hero.usableInventory||[])) if(it) n += (it.count||1);
+  return n;
+}
+function tutUsableSlotId(){
+  const inv = hero.usableInventory||[];
+  return inv[0] ? 'invSlotUse0' : (inv[1] ? 'invSlotUse1' : 'invSlotUse0');
+}
+function tutTopUpGold(amount){
+  if(hero.gold < amount){
+    const gain = Math.round(amount - hero.gold);
+    hero.gold = amount;
+    floaters.push({x:hero.x, y:hero.y-30, text:'+'+gain+'g', life:1.4, vy:-30, color:'#f2c14e'});
+  }
+  updateUI();
+}
+function tutGrantLevel(){
+  const need = hero.xpToNext - hero.xp;
+  if(need > 0) gainXp(need + 0.01);
+}
+function tutShopMarker(){ return {x:shopZone.x, y:shopZone.y+SHOP_ENTRY_GAP+SHOP_ENTRY_H/2}; }
+function tutItemShopMarker(){ return {x:itemShopZone.x, y:itemShopZone.y+SHOP_ENTRY_GAP+SHOP_ENTRY_H/2}; }
+function tutSpawnEnemy(kind, path, dist, hp, dmg){
+  if(kind==='golem') spawnGolem(); else spawnPig();
+  const p = pigs[pigs.length-1];
+  p.path = path; p.dist = Math.max(0, dist);
+  p.isBoss = false; p.isRanged = kind==='ranged'; p.leakValue = 1;
+  if(kind!=='golem') p.size = 12;
+  p.hp = p.maxHp = hp; p.dmg = dmg; p.tut = true;
+  return p;
+}
+function tutSpawnNearHero(n, hp, dmg){
+  // Grisarna placeras en bit bakåt längs den väg som ligger närmast hjälten,
+  // så att de går rakt mot spelaren.
+  const path = distToPath(hero.x, hero.y, pathA) < distToPath(hero.x, hero.y, pathB) ? 'A' : 'B';
+  const P = path==='A' ? pathA : pathB;
+  const base = nearestDistOnPath(P, hero.x, hero.y) - 150;
+  for(let i=0;i<n;i++) tutSpawnEnemy('pig', path, base - i*30, hp, dmg);
+  tut.total = n;
+}
+function tutSpawnWave(){
+  // Vågen startar uppe till vänster på väg B och passerar Svintorn på väg mot portalen.
+  const kinds = ['pig','pig','ranged','pig','golem','pig','ranged','pig','pig','pig'];
+  kinds.forEach((k,i)=>{
+    if(k==='golem') tutSpawnEnemy('golem','B',620+i*28,220,5);
+    else if(k==='ranged') tutSpawnEnemy('ranged','B',620+i*28,40,3);
+    else tutSpawnEnemy('pig','B',620+i*28,45,3);
+  });
+  tut.total = kinds.length;
+}
+function tutBuildSteps(){
+  const T = TUT_TOUCH;
+  const killProgress = ()=>`Dödade: ${tut.total-tutAlivePigs()}/${tut.total}`;
+  return [
+    { type:'info', title:'🎓 Välkommen till övningsbanan!',
+      text:'Här lär du dig spelet ett steg i taget. Du spelar Kinguin, en tålig närstridshjälte som passar bra att börja med. Inga grisar kommer förrän du är redo — läs i lugn och ro och tryck Nästa.' },
+    { type:'info', title:'🌀 Målet: skydda portalen', cam:{x:PORTAL.x, y:PORTAL.y},
+      text:'Det här är portalen. Grisarna vandrar längs de bruna vägarna och försöker ta sig in. Släpps 20 grisar in är spelet slut. Ju längre du överlever, desto högre hamnar du på topplistan.' },
+    { type:'info', title:'🐷 Här kommer grisarna ifrån', cam:{x:420, y:200},
+      text:'Grisarna kommer ut ur Svinstian här uppe och ur hålet längst till vänster. Varje minut blir de lite starkare, och efter ett tag dyker specialfiender upp.' },
+    { type:'task', title:'🏃 Gå till den gula ringen', short:'Gå till den gula ringen.',
+      marker:{x:560, y:640},
+      text: T ? 'Sätt fingret var som helst på skärmen och dra åt det håll du vill gå — en joystick dyker upp. Gå till den gula ringen på vägen.'
+              : 'Gå med W A S D eller piltangenterna. Kameran följer dig. Gå till den gula ringen på vägen.',
+      done:()=> Math.hypot(hero.x-560, hero.y-640) < 34 },
+    { type:'task', title:'⚔️ Döda grisarna', short:'Döda grisarna.',
+      text:'Tre grisar är på väg mot dig. Din hjälte slår automatiskt fiender som kommer tillräckligt nära — du behöver bara stå i vägen för dem. Kinguin slår extra hårt och träffar flera samtidigt på nära håll.',
+      enter:()=>tutSpawnNearHero(3, 30, 2.5),
+      ptr:tutPigCentroid, progress:killProgress,
+      done:()=> tutAlivePigs()===0 },
+    { type:'info', title:'💰 Guld och erfarenhet', dom:'goldSpan',
+      text:'Varje gris du dödar ger guld (💰 uppe till vänster) och erfarenhet. Den lila mätaren högst upp visar din XP — när den är full går du upp en nivå och får välja något nytt.' },
+    { type:'task', title:'⬆️ Nivå 2: välj en förmåga', short:'Jämna nivåer ger en förmåga. Välj gärna Zombie Penguins!',
+      text:'Du gick upp till nivå 2! På jämna nivåer (2, 4, 6 …) lär du dig en ny förmåga eller uppgraderar en du redan har. Välj gärna Zombie Penguins.',
+      enter:tutGrantLevel,
+      done:()=> hero.pendingLevelUps===0 && !tutLevelupOpen() && [1,2,3,4].some(n=>hero.abilityLevels[n]>0) },
+    { type:'task', title:'✨ Använd förmågan', short:'Använd förmågan.',
+      dom:()=>'ab'+(tutActiveAbility()||1),
+      text:()=> (T ? 'Tryck på förmågeknappen nere till vänster.'
+                   : `Tryck på ${tutActiveAbility()||1} på tangentbordet eller klicka på förmågeknappen längst ner.`)
+                + ' Förmågor kostar mana (den blå mätaren) och behöver sedan laddas om en stund.',
+      enter:()=>{ tutEnsureActiveAbility(); tutSpawnNearHero(5, 40, 2.5); },
+      done:()=>{ const n = tutActiveAbility(); return n>0 && hero.cooldowns[n]>0; } },
+    { type:'task', title:'🧟 Döda resten', short:'Döda resten av grisarna.',
+      text:()=> hero.abilityLevels[1]>0
+        ? 'Grisar som dör i den isiga cirkeln blir zombiepingviner som slåss för dig! Döda resten av grisarna.'
+        : 'Bra! Döda nu resten av grisarna.',
+      ptr:tutPigCentroid, progress:killProgress,
+      done:()=> tutAlivePigs()===0 },
+    { type:'task', title:'⭐ Nivå 3: välj en perk', short:'Udda nivåer ger en perk. Välj en!',
+      text:'Nivå 3! På udda nivåer (3, 5, 7 …) väljer du en perk — en bonus som gäller resten av spelet. Gillar du inget alternativ kan du slumpa om (3 gånger per spel).',
+      enter:tutGrantLevel,
+      done:()=> hero.pendingLevelUps===0 && !tutLevelupOpen() && Object.values(hero.perks||{}).some(v=>v>0) },
+    { type:'task', title:'🛒 Handla i butiken', short:'Köp något i butiken och stäng den.',
+      marker:tutShopMarker,
+      text:'Du har fått 300 guld. Gå till den gula ringen under BUTIK — butiken öppnas när du kliver in. Köp t.ex. Skarpare vapen och stäng sedan butiken.'
+           + (T ? '' : ' Tips: står du vid butiken öppnar R den också.'),
+      enter:()=>tutTopUpGold(300),
+      done:()=> Object.values(hero.shopPurchases).some(v=>v>0) && !shopModalOpen },
+    { type:'task', title:'🎒 Föremålsbutiken', short:'Köp en Hälsodryck och stäng butiken.',
+      marker:tutItemShopMarker,
+      text:'Bredvid ligger Föremålsbutiken. Föremål hamnar i ditt inventory nere till höger och drycker i snabbfacket. Gå dit och köp en Hälsodryck.',
+      enter:()=>tutTopUpGold(150),
+      done:()=> !itemShopModalOpen && (hero.inventory.some(Boolean) || (hero.usableInventory||[]).some(Boolean)) },
+    { type:'task', title:'❤️ Använd drycken', short:'Använd drycken.',
+      dom:tutUsableSlotId,
+      skip:()=> tutUsableCount()===0,
+      enter:()=>{ tut.usableCount = tutUsableCount(); },
+      text: T ? 'Drycker ligger i snabbfacket nere till höger. Tryck på drycken för att använda den.'
+              : 'Drycker ligger i snabbfacket nere till höger. Tryck Q (eller klicka på drycken) för att använda den. E använder den andra platsen.',
+      done:()=> tutUsableCount() < tut.usableCount },
+    { type:'task', title:'🧰 Öppna kistan', short:'Välj ett föremål ur kistan.',
+      marker:()=>tut.chestPos,
+      text:'Ibland tappar en fiende en kista. Gå till kistan: du får välja ett av tre föremål — eller sälja ett direkt för guld. Färgen visar hur sällsynt föremålet är.',
+      enter:()=>{
+        const x = Math.max(60, Math.min(world.width-60, hero.x + (hero.x > world.width-200 ? -110 : 110)));
+        const y = Math.max(60, Math.min(world.height-60, hero.y + 30));
+        spawnChest(x, y);
+        chests[chests.length-1].life = 9999;
+        tut.chestPos = {x, y};
+      },
+      done:()=> chests.length===0 && !chestModalOpen && !hero.pendingChest },
+    { type:'task', title:'🏰 Bygg Svintorn', short:'Bygg Svintorn längst ner i butiken.',
+      marker:tutShopMarker,
+      text:'Svintorn är ett försvarstorn som skjuter grisar åt dig. Du har fått 200 guld — gå till butiken och bygg det (längst ner i butiken). Senare kan du uppgradera tornet via den gula rutan bredvid det.',
+      enter:()=>tutTopUpGold(200),
+      done:()=> !!svintorn && !shopModalOpen },
+    { type:'info', title:'👀 Olika sorters grisar',
+      text:'Snart kommer en våg. Mörka skyttesvin skjuter på avstånd, och grå Golems tål mycket och tar bara halv skada av magi. Senare kommer snabba Dampsvin, helande Shamaner och stora Bossvin. Allt om fienderna finns i 📖 Databasen.' },
+    { type:'task', title:'🌊 Stoppa vågen', short:'Stoppa vågen!',
+      text:'Döda grisarna innan de når portalen. Svintorn hjälper till när de passerar nära. Ser du dem inte? Följ den gula pilen.',
+      enter:tutSpawnWave, ptr:tutPigCentroid, progress:killProgress,
+      done:()=> tutAlivePigs()===0 },
+    { type:'task', title:'⏸️ Pausa spelet', short:'Pausa spelet.', dom:'pauseBtn',
+      text: T ? 'Du kan pausa när som helst. Tryck på ⏸️ uppe till höger.'
+              : 'Du kan pausa när som helst. Tryck på ⏸️ uppe till höger eller på mellanslag.',
+      done:()=> tutPauseMenuOpen() },
+    { type:'task', title:'📖 Pausmenyn', short:'Tryck ▶️ Fortsätt.',
+      text:'Här ser du dina förmågor i detalj, 📜 dina perks och 📖 Databasen med allt om hjältar, föremål, perks och fiender. Tryck ▶️ Fortsätt när du är klar.',
+      done:()=> !paused },
+    { type:'final', title:'🎉 Tutorial klar!',
+      text:'Bra jobbat, nu kan du grunderna! Tips: håll dig nära vägarna, uppgradera ofta i butikerna och bygg Svintorn tidigt. Alla hjältar spelar olika — testa dig fram. Du kan också fortsätta öva här med vanliga vågor (resultatet sparas inte).' }
+  ];
+}
+function startTutorial(){
+  setGameMode('defense');
+  isMultiplayer = false; isHost = true;
+  selectedHeroType = 'kinguin';
+  hero = newHero(360, 480, 'Kinguin', 'kinguin');
+  tut.active = true; tut.freePlay = false;
+  startGame();
+}
+function tutBegin(){
+  document.body.classList.add('tut-on');
+  tut.steps = tutBuildSteps();
+  tut.idx = -1;
+  tutNext();
+}
+function tutNext(){
+  tut.idx++;
+  tut.doneT = 0;
+  tut.marker = null;
+  tut.lastProgress = '';
+  tutorialCameraTarget = null;
+  const s = tut.steps[tut.idx];
+  if(!s){ tutHideUi(); return; }
+  if(s.skip && s.skip()){ tutNext(); return; }
+  if(s.enter) s.enter();
+  if(s.cam) tutorialCameraTarget = {x:s.cam.x, y:s.cam.y};
+  if(s.marker) tut.marker = typeof s.marker==='function' ? s.marker() : s.marker;
+  tutRenderPanel();
+}
+function tutRenderPanel(){
+  const s = tut.steps[tut.idx];
+  const panel = document.getElementById('tutPanel');
+  if(!s){ panel.style.display = 'none'; return; }
+  panel.style.display = 'block';
+  panel.classList.remove('done');
+  const n = tut.steps.length;
+  document.getElementById('tutStepNum').textContent = `Steg ${tut.idx+1} av ${n}`;
+  document.getElementById('tutBarFill').style.width = (tut.idx/(n-1)*100) + '%';
+  document.getElementById('tutTitle').textContent = s.title;
+  document.getElementById('tutShort').textContent = s.short || '';
+  tut.lastText = typeof s.text==='function' ? s.text() : s.text;
+  document.getElementById('tutText').textContent = tut.lastText;
+  document.getElementById('tutProgress').textContent = '';
+  const btns = document.getElementById('tutBtns');
+  if(s.type==='info') btns.innerHTML = '<button onclick="tutNext()">Nästa ▶</button>';
+  else if(s.type==='final') btns.innerHTML = '<button class="alt" onclick="tutFreePlay()">🔁 Fortsätt öva</button><button onclick="tutQuitNow()">🏠 Till startskärmen</button>';
+  else btns.innerHTML = '';
+}
+function tutHideUi(){
+  const panel = document.getElementById('tutPanel');
+  if(panel) panel.style.display = 'none';
   const ptr = document.getElementById('tutorialPointer');
+  if(ptr) ptr.style.display = 'none';
+  tut.marker = null;
+  tutorialCameraTarget = null;
+  document.body.classList.remove('tut-on');
+}
+function tutFreePlay(){
+  // Fortsätt öva: vanliga vågor från 0:00 med hjälten man har byggt upp.
+  tut.freePlay = true;
+  tutHideUi();
+  gameTime = 0; spawnTimer = 0; leaked = 0;
+  pendingSpawns = [];
+  showBanner('🔁 Övning: vanliga vågor startar nu!', 4);
+  updateUI();
+}
+function tutQuitNow(){ location.reload(); }
+function tutQuit(){
+  if(confirm('Avsluta tutorialen och gå tillbaka till startskärmen?')) location.reload();
+}
+function updateTutorial(dt){
+  if(!tutScripted() || !gameStarted) return;
+  const panel = document.getElementById('tutPanel');
+  if(gameOver){ tutHideUi(); return; }
+  const s = tut.steps[tut.idx];
+  if(!s) return;
+  if(typeof s.text==='function'){
+    const t = s.text();
+    if(t !== tut.lastText){ tut.lastText = t; document.getElementById('tutText').textContent = t; }
+  }
+  if(s.progress && tut.doneT<=0){
+    const pr = s.progress();
+    if(pr !== tut.lastProgress){ tut.lastProgress = pr; document.getElementById('tutProgress').textContent = pr; }
+  }
+  const modal = shopModalOpen || itemShopModalOpen || svintornShopModalOpen || chestModalOpen || tutLevelupOpen();
+  panel.classList.toggle('compact', modal);
+  if(s.type==='task'){
+    if(tut.doneT > 0){
+      tut.doneT -= Math.min(dt, 0.05);
+      if(tut.doneT <= 0){ tutNext(); return; }
+    } else if(s.done && s.done()){
+      tut.doneT = 0.9;
+      tut.marker = null;
+      panel.classList.add('done');
+      tut.lastProgress = '✅ Klart!';
+      document.getElementById('tutProgress').textContent = '✅ Klart!';
+    }
+  }
+  tutUpdatePointer(s, modal);
+}
+function tutUpdatePointer(s, modal){
+  const ptr = document.getElementById('tutorialPointer');
+  const arrow = document.getElementById('tutPtrArrow');
   if(!ptr) return;
+  let pos = null, world = null, ringOnScreen = true;
+  if(!modal && tut.doneT<=0){
+    if(s.dom){
+      const id = typeof s.dom==='function' ? s.dom() : s.dom;
+      const el = id && document.getElementById(id);
+      if(el){
+        const r = el.getBoundingClientRect();
+        if(r.width>0 && r.height>0) pos = {x:r.left+r.width/2, y:r.top+r.height/2};
+      }
+    } else if(s.ptr){ world = s.ptr(); ringOnScreen = false; }
+    else if(tut.marker){ world = tut.marker; ringOnScreen = false; }
+    else if(s.cam){ world = s.cam; }
+  }
+  let ang = null;
+  if(world){
+    pos = worldToScreen(world.x, world.y);
+    const r = canvas.getBoundingClientRect(), m = 34;
+    const cx = Math.max(r.left+m, Math.min(r.right-m, pos.x));
+    const cy = Math.max(r.top+m+20, Math.min(r.bottom-m, pos.y));
+    if(cx!==pos.x || cy!==pos.y){
+      ang = Math.atan2(pos.y-cy, pos.x-cx);
+      pos = {x:cx, y:cy};
+    } else if(!ringOnScreen){
+      pos = null; // målet syns redan på kartan (gul ring eller grisarna själva)
+    }
+  }
+  if(!pos){ ptr.style.display = 'none'; return; }
+  ptr.style.display = 'block';
   ptr.style.left = pos.x + 'px';
   ptr.style.top = pos.y + 'px';
-  ptr.style.display = 'block';
+  if(ang!==null){
+    arrow.style.display = 'block';
+    arrow.style.transform = `translate(-50%,-50%) rotate(${ang}rad)`;
+  } else arrow.style.display = 'none';
 }
-function positionTutorialPointerDom(elId){
-  const el = document.getElementById(elId);
-  const ptr = document.getElementById('tutorialPointer');
-  if(!ptr) return;
-  if(!el){ ptr.style.display='none'; return; }
-  const r = el.getBoundingClientRect();
-  ptr.style.left = (r.left + r.width/2) + 'px';
-  ptr.style.top = (r.top + r.height/2) + 'px';
-  ptr.style.display = 'block';
+function drawTutorialMarker(){
+  if(!tutScripted() || !tut.marker) return;
+  const m = tut.marker;
+  const pulse = 0.5 + 0.5*Math.sin(performance.now()/180);
+  ctx.save();
+  ctx.fillStyle = `rgba(242,193,78,${0.12+0.1*pulse})`;
+  ctx.beginPath(); ctx.arc(m.x, m.y, 26, 0, 7); ctx.fill();
+  ctx.strokeStyle = `rgba(242,193,78,${0.6+0.35*pulse})`; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(m.x, m.y, 22+pulse*6, 0, 7); ctx.stroke();
+  const by = m.y - 44 - pulse*8;
+  ctx.fillStyle = '#f2c14e'; ctx.strokeStyle = '#14171f'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(m.x, by+14); ctx.lineTo(m.x-10, by); ctx.lineTo(m.x-4, by); ctx.lineTo(m.x-4, by-10);
+  ctx.lineTo(m.x+4, by-10); ctx.lineTo(m.x+4, by); ctx.lineTo(m.x+10, by); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
 }
-function startTutorialSequence(){
-  paused = true;
-  tutorialSteps = [
-    { world:[pathA[0].x, pathA[0].y], title:'Grisarnas spawn', text:'Grisarna dyker upp här (och på den andra vägen in) och vandrar sedan mot din portal.' },
-    { world:[PORTAL.x, PORTAL.y], title:'Portalen', text:'Det här är din portal. Grisarna försöker ta sig in i den — kommer 20 grisar in förlorar du. Det gäller att överleva så länge som möjligt!' },
-    { dom:'hpBarStack', title:'Dina resurser', text:'Längst upp ser du din hjältes liv, mana, guld och erfarenhet (XP). Håll koll på dem under spelets gång.' },
-    { dom:'hpBarStack', title:'Att levla upp', text:'När din XP-bar fylls går du upp en nivå. På jämna nivåer (2, 4, 6...) får du uppgradera en förmåga för din karaktär. På udda nivåer (3, 5, 7...) får du istället välja eller uppgradera en perk.' },
-    { world:[shopZone.x, shopZone.y], title:'Butikerna', text:'När du dödar grisar får du guld. Spendera det i de två butikerna mitt på banan (förmågor och föremål) för att bli starkare. Du blir starkare med tiden, men det blir grisarna också! Du kan alltid pausa spelet och läsa mer i databasen.' }
-  ];
-  tutorialStepIndex = 0;
-  showTutorialStep();
-}
-function showTutorialStep(){
-  const step = tutorialSteps[tutorialStepIndex];
-  if(!step){ endTutorialSequence(); return; }
-  document.getElementById('tutorialTitle').textContent = step.title;
-  document.getElementById('tutorialText').textContent = step.text;
-  document.getElementById('tutorialOverlay').style.display = 'flex';
-  if(step.world){
-    tutorialCameraTarget = { x: step.world[0], y: step.world[1] };
-    updateCamera();
-    positionTutorialPointerWorld(step.world[0], step.world[1]);
-  } else if(step.dom){
-    tutorialCameraTarget = null;
-    positionTutorialPointerDom(step.dom);
-  }
-}
-function advanceTutorial(){
-  tutorialStepIndex++;
-  if(tutorialStepIndex >= tutorialSteps.length){ endTutorialSequence(); return; }
-  showTutorialStep();
-}
-function endTutorialSequence(){
-  document.getElementById('tutorialOverlay').style.display = 'none';
-  document.getElementById('tutorialPointer').style.display = 'none';
-  tutorialStepIndex = -1;
-  tutorialSteps = [];
-  tutorialCameraTarget = null;
-  paused = false;
-  lastT = performance.now();
-}
+// ================= END TUTORIAL =================
 function placeMineFor(h, x, y){
   const cost = abilityManaCostByType.kinguin[3];
   if(h.mana < cost) return;
@@ -4887,10 +5205,6 @@ function spawnPig(){
     isBoss, isRanged, leakValue, shootTimer: 1+Math.random(), shootRange:260, shootInterval:2.2, engaged:false,
     speedMult:1, magicImmune:false, noSlow:false, lastHitBy:null, stunTimer:0
   });
-  if(tutorialPendingFirstPig){
-    tutorialPendingFirstPig = false;
-    startTutorialSequence();
-  }
 }
 function spawnGolem(){
   const minutes = scaleMinutes();
@@ -5915,7 +6229,7 @@ function updatePauseInfoOverlay(){
     const levelupOpen = document.getElementById('levelupOverlay').style.display === 'flex';
     const dbOpen = document.getElementById('databaseOverlay').style.display === 'flex';
     const anyModalOpen = shopModalOpen || itemShopModalOpen || chestModalOpen || svintornShopModalOpen || levelupOpen || dbOpen || tutorialStepIndex!==-1;
-    giveUpBtn.style.display = (gameStarted && !gameOver && !anyModalOpen) ? '' : 'none';
+    giveUpBtn.style.display = (gameStarted && !gameOver && !anyModalOpen && !tutScripted()) ? '' : 'none';
   }
   const levelupVisible = document.getElementById('levelupOverlay').style.display === 'flex';
   const dbVisible = document.getElementById('databaseOverlay').style.display === 'flex';
@@ -7427,7 +7741,7 @@ function update(dt){
   }
   if(paused) return;
 
-  if(gameMode==='arena'){ updateArena(dt); if(gameOver) return; } else {
+  if(gameMode==='arena'){ updateArena(dt); if(gameOver) return; } else if(!tutScripted()) {
   spawnTimer -= dt;
   if(spawnTimer <= 0){ spawnPig(); spawnTimer = Math.max(0.55, SPAWN_INTERVAL - gameTime/260); }
 
@@ -7649,7 +7963,7 @@ function update(dt){
     if(reached){
       leaked += p.leakValue || 1;
       pigs.splice(i,1);
-      if(leaked >= 20){ endGame(); return; }
+      if(leaked >= 20 && !tutScripted()){ endGame(); return; }
     }
   }
 
@@ -9329,6 +9643,14 @@ function endGame(){
   document.getElementById('hsNameInput').value = '';
   document.getElementById('hsSubmitBtn').disabled = false;
   document.getElementById('highscoreStatus').textContent = '';
+  if(hero && !mobileLbTab.lbMobileGameOver) mobileLbTab.lbMobileGameOver = hero.heroType;
+  if(tut.active){
+    document.getElementById('highscoreSubmit').style.display = 'none';
+    const gm = document.getElementById('guestNoSaveMsg');
+    gm.textContent = 'Övningsrundor sparas inte i topplistan.';
+    gm.style.display = 'block';
+    tutHideUi();
+  }
   loadLeaderboard();
 }
 async function submitHighscore(){
@@ -9691,13 +10013,20 @@ async function fetchHonorableMentions(heroBoardResults){
 async function loadLeaderboard(targetListId){
   const list = document.getElementById(targetListId || 'leaderboardList');
   if(!list) return;
-  if(!supabaseClient){ list.textContent = 'Ingen anslutning.'; return; }
+  const mobileRootId = (targetListId||'leaderboardList')==='leaderboardListStart' ? 'lbMobileStart' : 'lbMobileGameOver';
+  const mobileRoot = document.getElementById(mobileRootId);
+  if(!supabaseClient){
+    list.textContent = 'Ingen anslutning.';
+    if(mobileRoot) mobileRoot.innerHTML = '<div class="lbm-empty">Ingen anslutning.</div>';
+    return;
+  }
+  if(mobileRoot && !mobileRoot.innerHTML) mobileRoot.innerHTML = '<div class="lbm-empty">Laddar topplistan…</div>';
   const podiumId = targetListId==='leaderboardListStart' ? 'podiumStart' : null;
   try {
     const [results, duoData, top3] = await Promise.all([
       Promise.all(leaderboardHeroTypes.map(fetchHeroBoard)),
       fetchDuoBoard(),
-      podiumId ? fetchOverallTop3() : Promise.resolve(null)
+      fetchOverallTop3()
     ]);
     const honorableMentions = await fetchHonorableMentions(results);
     if(podiumId) renderPodium(top3, podiumId);
@@ -9742,8 +10071,71 @@ async function loadLeaderboard(targetListId){
       return `<div class="lbCol"><div class="lbColHeader">${ht.icon} ${escapeHtml(ht.label)}</div>${rowsHtml}</div>`;
     }).join('');
     list.innerHTML = (duoSideEl && honorableSideEl) ? soloColsHtml : (duoColHtml + honorableColHtml + soloColsHtml);
+    lastTop3Data = top3 || [];
+    lastHonorableData = honorableMentions || [];
+    renderMobileLb(mobileRootId);
   } catch(e){
     list.textContent = 'Kunde inte hämta topplistan.';
+    if(mobileRoot) mobileRoot.innerHTML = '<div class="lbm-empty">Kunde inte hämta topplistan.</div>';
+  }
+}
+// ---------- Topplista för telefon: flikar, en lista i taget ----------
+let lastHonorableData = [];
+const mobileLbTab = {};
+const MOBILE_LB_SHORT = { kinguin:'Kinguin', bagas:'Bågas', magiker:'Mage', stoney:'Stoney', blood:'Bobby' };
+function setMobileLbTab(rootId, tab){ mobileLbTab[rootId] = tab; renderMobileLb(rootId); }
+function mobileLbRow(i, iconHtml, name, val, onclickJs, delId){
+  const medals = ['🥇','🥈','🥉'];
+  const rank = medals[i] || ('#'+(i+1));
+  const del = (adminMode && delId!=null) ? `<span class="lbDelete" onclick="event.stopPropagation();deleteHighscoreRow(${delId})" title="Radera">🗑️</span>` : '';
+  return `<div class="lbm-row${onclickJs?' clickable':''}"${onclickJs?` onclick="${onclickJs}"`:''}>`
+    + `<span class="lbm-rank">${rank}</span>${iconHtml?`<span class="lbm-icon">${iconHtml}</span>`:''}`
+    + `<span class="lbm-name">${escapeHtml(name)}</span><span class="lbm-val">${val}</span>${del}</div>`;
+}
+function renderMobileLb(rootId){
+  const root = document.getElementById(rootId);
+  if(!root) return;
+  const cur = mobileLbTab[rootId] || 'top3';
+  const tabs = [{id:'top3', icon:'🏆', label:'Topp 3'}]
+    .concat(leaderboardHeroTypes.map(ht=>({id:ht.id, icon:ht.icon, label:MOBILE_LB_SHORT[ht.id]||ht.label})))
+    .concat([{id:'duo', icon:'🤝', label:'Duo'}, {id:'names', icon:'🎖️', label:'Flitigast'}]);
+  const tabsHtml = `<div class="lbm-tabs">${tabs.map(t=>`<button class="lbm-tab${t.id===cur?' active':''}" onclick="setMobileLbTab('${rootId}','${t.id}')">${t.icon} ${escapeHtml(t.label)}</button>`).join('')}</div>`;
+  const empty = (txt)=>`<div class="lbm-empty">${txt||'Inga resultat än'}</div>`;
+  let body = '', hint = true;
+  if(cur==='top3'){
+    const top3 = lastTop3Data || [];
+    if(!top3.length) body = empty();
+    else {
+      const medals = ['🥇','🥈','🥉'];
+      body = '<div class="lbm-podium">' + [1,0,2].filter(i=>top3[i]).map(i=>{
+        const row = top3[i], rank = i+1;
+        const heroLbl = heroTypeDefs[row.hero_type] ? heroTypeDefs[row.hero_type].label : '';
+        return `<div class="lbm-pod r${rank}" onclick="showTop3Detail(${rank})">
+          <div class="lbm-pod-medal">${medals[i]}</div>
+          <canvas width="46" height="46" id="lbmAv_${rootId}_${rank}"></canvas>
+          <div class="lbm-pod-name">${escapeHtml(row.name)}</div>
+          <div class="lbm-pod-hero">${escapeHtml(heroLbl)}</div>
+          <div class="lbm-pod-time">${formatTime(row.survived_seconds)}</div>
+        </div>`;
+      }).join('') + '</div>';
+    }
+  } else if(cur==='duo'){
+    const rows = lastDuoData || [];
+    body = rows.length ? `<div class="lbm-list">${rows.map((row,i)=>mobileLbRow(i,
+      heroTypeIcon(row.hero_type)+(row.guest_hero_type?heroTypeIcon(row.guest_hero_type):'❔'),
+      row.name, formatTime(row.survived_seconds), `showDuoLbDetail(${i})`, row.id)).join('')}</div>` : empty();
+  } else if(cur==='names'){
+    hint = false;
+    const rows = lastHonorableData || [];
+    body = rows.length ? `<div class="lbm-list">${rows.map(([name,count],i)=>mobileLbRow(i,'',name,count+' spel',null,null)).join('')}</div>` : empty('Ingen data än');
+  } else {
+    const idx = leaderboardHeroTypes.findIndex(h=>h.id===cur);
+    const rows = (idx>=0 && lastLeaderboardData[idx]) || [];
+    body = rows.length ? `<div class="lbm-list">${rows.map((row,i)=>mobileLbRow(i,'',row.name,formatTime(row.survived_seconds),`showLbDetail(${idx},${i})`,row.id)).join('')}</div>` : empty();
+  }
+  root.innerHTML = tabsHtml + (hint ? '<div class="lbm-hint">Tryck på ett resultat för att se perks, föremål och skada.</div>' : '') + body;
+  if(cur==='top3'){
+    (lastTop3Data||[]).forEach((row,i)=>renderHeroAvatar(row.hero_type, document.getElementById(`lbmAv_${rootId}_${i+1}`)));
   }
 }
 function renderRowDetail(row){
@@ -10187,6 +10579,22 @@ const heroPassiveInfo = {
   stoney: { icon:'🗿', name:'Stenvakt', desc:'Spawnar en stensoldat för var 50:e skada du tar — vid 1 000/3 000/5 000+ max HP blir det istället var 100:e/200:e/400:e skada, med 2x/4x/8x stats. Total mängd stats per förlorad HP är oförändrad — tröskel och stats skalar tillsammans.' },
   blood: { icon:'🩸', name:'Blodtörst', desc:'12% chans till cleave (4 targets) som genererar en blodorb som ger liv och förlänger demonform. Var 10:e insamlad blodorb ger permanent bonus attack & max HP.' }
 };
+function setTextIfChanged(id, txt){
+  const el = document.getElementById(id);
+  if(el && el.textContent !== txt) el.textContent = txt;
+}
+let passiveExpanded = false;
+try { passiveExpanded = localStorage.getItem('kf_passive_open')==='1'; } catch(e){}
+function applyPassiveExpanded(){
+  const box = document.getElementById('passiveInfoBox');
+  if(box) box.classList.toggle('expanded', passiveExpanded);
+  setTextIfChanged('passiveChevron', passiveExpanded ? '▾' : '▸');
+}
+function togglePassiveInfo(){
+  passiveExpanded = !passiveExpanded;
+  try { localStorage.setItem('kf_passive_open', passiveExpanded?'1':'0'); } catch(e){}
+  applyPassiveExpanded();
+}
 function updateInvRowPosition(){
   // Snabbfacket/inventoryt kan annars hamna ovanpå förmåga 4 när fönstret inte är i
   // fullskärm och förmågeraden radbryts till två rader. Mät förmågeradens faktiska
@@ -10206,28 +10614,36 @@ function updateUI(){
   document.body.classList.toggle('game-paused', !!paused);
   const pInfo = heroPassiveInfo[hero.heroType];
   if(pInfo){
-    document.getElementById('passiveIcon').textContent = pInfo.icon;
-    document.getElementById('passiveName').textContent = pInfo.name;
+    setTextIfChanged('passiveIcon', pInfo.icon);
+    setTextIfChanged('passiveName', pInfo.name);
     let passiveDescText = pInfo.desc;
-    if(hero.heroType==='blood'){
+    let passiveShortText = '';
+    if(hero.heroType==='kinguin'){
+      passiveShortText = '−20% skada tagen';
+    } else if(hero.heroType==='blood'){
+      passiveShortText = `🩸 ${hero.bloodOrbPickupCount||0} orbar`;
       const atkBonus = hero.bloodOrbBonusAtkTotal||0;
       const hpBonus = hero.bloodOrbBonusHpTotal||0;
       passiveDescText += ` (Blodorbar insamlade: ${hero.bloodOrbPickupCount||0}, bonus hittills: +${atkBonus} skada, +${hpBonus} max HP)`;
     } else if(hero.heroType==='bagas'){
       passiveDescText += ` (Just nu: ${(10+hero.level).toFixed(0)}% critchans)`;
+      passiveShortText = `${(10+hero.level).toFixed(0)}% crit`;
     } else if(hero.heroType==='stoney'){
       const ssTier = stoneySoldierTierMult(hero);
       const ssHp = Math.round(hero.maxHealth * 0.28 * ssTier);
       const ssDmg = Math.max(3, Math.round(hero.maxHealth * 0.028 * ssTier));
       const ssThreshold = stoneySpawnThreshold(hero);
       passiveDescText += ` (Just nu: var ${ssThreshold}:e förlorad HP → Stensoldat ${ssHp} HP, ${ssDmg} attack)`;
+      passiveShortText = `soldat / ${ssThreshold} HP`;
     } else if(hero.heroType==='magiker'){
       const missingBonus = Math.max(0, (hero.maxMana - hero.mana)) * 0.126;
       const baseDmg = Math.round(hero.maxMana * 0.035);
       const totalDmg = (missingBonus + baseDmg) * (0.50 + 0.03*hero.level);
       passiveDescText += ` (Just nu: ${totalDmg.toFixed(1)} dmg/sek)`;
+      passiveShortText = `${totalDmg.toFixed(1)} dps`;
     }
-    document.getElementById('passiveDesc').textContent = passiveDescText;
+    setTextIfChanged('passiveShort', passiveShortText);
+    setTextIfChanged('passiveDesc', passiveDescText);
   }
   document.getElementById('goldDisp').textContent = Math.floor(hero.gold);
   document.getElementById('lvlDisp').textContent = hero.level;
@@ -12841,6 +13257,7 @@ function draw(){
   for(const r of stoneyRocks) drawStoneyRock(r);
   for(const a of bagasVolley) drawBagasVolleyArrow(a);
 
+  drawTutorialMarker();
   if(heroF) drawHeroOrGhost(heroF, false);
   drawHeroOrGhost(hero, true);
 
@@ -13097,6 +13514,7 @@ let bannerShown5 = false;
 let bannerShown10 = false;
 function showBanner(text, duration){ bannerText = text; bannerMaxDuration = duration || 4; bannerTimer = bannerMaxDuration; }
 function checkDifficultyAnnouncements(){
+  if(tutScripted()) return;
   if(!gameStarted || gameOver) return;
   const minutes = gameTime/60;
   if(!bannerShown5 && minutes >= 5){ bannerShown5 = true; showBanner('Grisarna börjar nu att bli arga!'); }
@@ -13157,6 +13575,7 @@ function loop(now){
   checkDifficultyAnnouncements();
   if(bannerTimer>0) bannerTimer -= dt;
   updatePauseInfoOverlay();
+  updateTutorial(dt);
   updateInvRowPosition();
   if(gameStarted) draw();
   tickFpsCounter(now);
