@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Kinguin's Försvar</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0a0c12">
@@ -1042,6 +1042,29 @@
   @media (pointer: coarse) { #highscoreSubmit input, #startOverlay input { font-size: 16px; } }
   html, body { overscroll-behavior: none; }
   #wrap { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+
+  /* ---------- Skärmar med kamerahål/notch ----------
+     viewport-fit=cover låter spelplanen fylla hela skärmen (även bredvid kameran)
+     i stället för en svart rand. Knappar och paneler flyttas in med marginaler så
+     att kameran inte täcker dem. Utan kamerahål (och på dator) är allt 0px. */
+  :root {
+    --sat: env(safe-area-inset-top, 0px); --sar: env(safe-area-inset-right, 0px);
+    --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px);
+  }
+  #topbar { margin-top: var(--sat); border-left: var(--sal) solid transparent; border-right: var(--sar) solid transparent; }
+  #xpTubeBar { margin: var(--sat) var(--sar) 0 var(--sal); }
+  #giveUpBtn, #timeDisplayBig { margin-top: var(--sat); }
+  #passiveInfoBox, #golemTipBox { margin-top: var(--sat); margin-left: var(--sal); }
+  #minimap, #onlineShopBtns, #panel { margin-top: var(--sat); margin-right: var(--sar); }
+  #abilityBarUnder { margin: 0 var(--sar) var(--sab) var(--sal); }
+  #invRow { margin-right: var(--sar); margin-bottom: var(--sab); }
+  #mobileHint { margin-bottom: var(--sab); }
+  #tutPanel { margin-left: var(--sal); margin-bottom: var(--sab); }
+  #overlay, #levelupOverlay, #shopOverlay, #itemShopOverlay, #startOverlay, #databaseOverlay, #startLbOverlay, #chestOverlay, #svintornShopOverlay, #changelogOverlay,
+  #changelogDetailOverlay, #pauseInfoOverlay, #waitingTeammateOverlay, #giveUpConfirmOverlay, #rotateOverlay {
+    border-style: solid; border-color: transparent;
+    border-width: var(--sat) var(--sar) var(--sab) var(--sal);
+  }
 </style>
 </head>
 <body>
@@ -1336,6 +1359,7 @@
     display: none; align-items: center; justify-content: center; z-index: 30; padding: 16px;
     overflow-y: auto;
   }
+  #lbDetailOverlay { border: solid transparent; border-width: var(--sat) var(--sar) var(--sab) var(--sal); }
   #lbDetailOverlay .card {
     background: #14171f; border: 1px solid #f2c14e; border-radius: 12px;
     padding: 18px; max-width: 420px; width: 100%; max-height: 90vh; overflow-y: auto;
@@ -4377,6 +4401,26 @@ function showKeyboardTip(){
   box.classList.add('show');
   setTimeout(()=>{ box.classList.remove('show'); }, 15000);
 }
+
+// ---------- Helskärm på mobil ----------
+// Körs sidan i webbläsaren eller som hemskärmsgenväg syns statusfältet som en svart
+// rand överst. Ett tryck på startskärmen (hjälteval, Spela själv, Multiplayer,
+// Tutorial) begär därför helskärm. I appen/installerad PWA med display:fullscreen
+// är man redan i helskärm och då görs inget. iPhone saknar stöd → inget händer.
+function isFullscreenNow(){
+  return !!(document.fullscreenElement || document.webkitFullscreenElement ||
+    window.matchMedia('(display-mode: fullscreen)').matches);
+}
+function requestMobileFullscreen(){
+  if(!window.matchMedia('(pointer: coarse)').matches || isFullscreenNow()) return;
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if(!req) return;
+  try { const pr = req.call(el, { navigationUI: 'hide' }); if(pr && pr.catch) pr.catch(()=>{}); } catch(e){}
+}
+document.addEventListener('click', (e)=>{
+  if(e.target && e.target.closest && e.target.closest('#startOverlay button, #startOverlay .mode-btn, #startOverlay [onclick]')) requestMobileFullscreen();
+}, true);
 
 // ---------- Touch joystick ----------
 const joyBase = document.getElementById('joyBase');

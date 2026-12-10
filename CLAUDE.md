@@ -1,7 +1,7 @@
 # CLAUDE.md — Kinguin's Försvar
 
 Projektkontext för Claude Code. Filen ersätter handoff-filerna `kinguin-forsvar-kontext-1…5`.
-Senast uppdaterad: 2026-12-10 (mobilanpassning).
+Senast uppdaterad: 2026-12-10 (helskärm och kamerahål på mobil).
 
 ---
 
@@ -115,6 +115,8 @@ Manakostnader står i `abilityManaCostByType`.
 - På låga skärmar (`max-height: 500px`) har modalerna (level-up, butiker, kista, start, databas, changelog, slutskärm) mindre marginaler, mindre rubrik och `max-height: calc(100dvh - 12px)`. Pausmenyn är oförändrad.
 - Textfält har 16px text på pekskärm (annars zoomar iOS). `overscroll-behavior: none` på html/body och ingen textmarkering i `#wrap`.
 - Som app körs spelet i liggande läge och fullskärm.
+- **Helskärm:** på pekskärm begär ett tryck på en knapp på startskärmen helskärm (`requestMobileFullscreen`, `isFullscreenNow`), så att statusfältet (svart rand överst) försvinner i webbläsare/hemskärmsgenväg. Görs inte om man redan är i `display-mode: fullscreen` (appen/installerad PWA). Fungerar inte på iPhone (saknar stöd).
+- **Kamerahål/notch:** `viewport-fit=cover` i viewport-meta. Spelplanen fyller hela skärmen; HUD-element flyttas in med marginaler från CSS-variablerna `--sat/--sar/--sab/--sal` (= `env(safe-area-inset-*)`). Topbaren och overlays använder genomskinliga kanter (`border`) så att bakgrunden täcker hela ytan. Nya HUD-element vid skärmkanten ska också få dessa marginaler.
 
 ---
 
@@ -514,7 +516,6 @@ Manakostnader står i `abilityManaCostByType`.
 - **Mobilförslag (2026-12-10, ej gjorda, användaren ska ta ställning):**
   - Större knappar uppe till höger på telefon (⏸️, 1x, Grafik, −/+ är 26 px; rekommenderat är ~40 px).
   - Dölj FPS och/eller grisstatistiken (🐷 hp · dmg) i toppraden på telefon, så att den inte blir trång.
-  - Stöd för skärmar med notch (`viewport-fit=cover` + `env(safe-area-inset-*)`).
   - Mer kompakt pausmeny på telefon (förmågebeskrivningarna är långa).
   - Fast joystick (alltid på samma ställe nere till vänster) som alternativ till dagens "dra var som helst".
   - Vibration (`navigator.vibrate`) när hjälten tar skada eller levlar.
@@ -535,6 +536,13 @@ Manakostnader står i `abilityManaCostByType`.
 ---
 
 ## 8. Ändringslogg
+
+**2026-12-10 (2): helskärm och kamerahål (ej i in-game-changelogen)**
+- Användaren såg en svart, oanvänd rand överst när spelet körs som webbapp på mobil.
+- `viewport-fit=cover` + safe-area-marginaler på HUD och overlays: spelplanen fyller ytan runt kameran, knapparna hamnar utanför kamerahålet.
+- Tryck på startskärmen begär helskärm på pekskärm (döljer statusfältet), om man inte redan är i helskärm.
+- Testat i Playwright med simulerat kamerahål (34 px vänster), utan hål (780×360 touch) och dator 1280×800: konsolen ren, oförändrat utseende utan hål. Inte testat på riktig telefon.
+- Inför Google Play-builden: kontrollera att appen också fyller ytan runt kameran (PWABuilder: display mode fullscreen).
 
 **2026-12-10: mobilanpassning (ej i in-game-changelogen)**
 - Förmågeknapparna på telefon: sifferetiketten (1–4) dold. Den tog halva knappen (CSS-regeln `> div:not(.cd-overlay) { flex: 1 }` träffade även `.key`) så att namnen klipptes av. Namnen är nu något större.
