@@ -1020,7 +1020,28 @@
     #abilityBarUnder .ability-btn > div:not(.cd-overlay) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #abilityBarUnder .ability-btn span[id^="abDesc"],
     #abilityBarUnder .lvl-dots, #abilityBarUnder .ab-info, #abilityBarUnder .ab-detail-toggle { display: none; }
+    /* Sifferetiketten (tangent 1–4) behövs inte på pekskärm och åt upp halva knappen
+       (flex:1-regeln ovan träffade även .key), så förmågenamnen klipptes av. */
+    #abilityBarUnder .ability-btn .key { display: none; }
+    #abilityBarUnder .ability-btn b { font-size: 10.5px; }
+    /* "Ge upp" täckte tiden i toppraden — flyttas till strax under XP-baren. */
+    #giveUpBtn { top: 44px; padding: 3px 9px; font-size: 10px; }
   }
+  /* Låga skärmar (telefon i liggande läge): modaler får mer plats. dvh = synlig höjd
+     även när webbläsarens adressfält syns. */
+  @media (max-height: 500px) {
+    #overlay, #levelupOverlay, #shopOverlay, #itemShopOverlay, #startOverlay, #databaseOverlay, #chestOverlay, #svintornShopOverlay, #changelogOverlay { padding: 6px; }
+    #levelupOverlay .card, #shopOverlay .card, #itemShopOverlay .card, #startOverlay .card, #databaseOverlay .card, #chestOverlay .card, #svintornShopOverlay .card, #changelogOverlay .card {
+      padding: 12px 14px; max-height: calc(100vh - 12px); max-height: calc(100dvh - 12px);
+    }
+    #levelupOverlay h2, #shopOverlay h2, #itemShopOverlay h2, #startOverlay h2, #databaseOverlay h2, #chestOverlay h2, #svintornShopOverlay h2, #changelogOverlay h2 {
+      font-size: 19px; margin-bottom: 8px;
+    }
+  }
+  /* iOS zoomar in vid fokus på textfält under 16px. */
+  @media (pointer: coarse) { #highscoreSubmit input, #startOverlay input { font-size: 16px; } }
+  html, body { overscroll-behavior: none; }
+  #wrap { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 </style>
 </head>
 <body>
@@ -5099,6 +5120,8 @@ canvasWrap.addEventListener('touchmove', (e)=>{
   if(dist > joystick.maxR){ dx = dx/dist*joystick.maxR; dy = dy/dist*joystick.maxR; }
   joystick.dx = dx; joystick.dy = dy;
   showJoy(joystick.ox, joystick.oy, dx, dy);
+  // Tipset "Dra med fingret…" behövs inte längre när spelaren väl har gått.
+  if(dist > 15){ const mh = document.getElementById('mobileHint'); if(mh && mh.style.display !== 'none') mh.style.display = 'none'; }
 }, {passive:false});
 
 function endJoyTouch(e){

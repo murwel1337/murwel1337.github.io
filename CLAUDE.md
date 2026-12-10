@@ -1,7 +1,7 @@
 # CLAUDE.md — Kinguin's Försvar
 
 Projektkontext för Claude Code. Filen ersätter handoff-filerna `kinguin-forsvar-kontext-1…5`.
-Senast uppdaterad: 2026-12-06 (flytten till Claude Code).
+Senast uppdaterad: 2026-12-10 (mobilanpassning).
 
 ---
 
@@ -110,7 +110,10 @@ Manakostnader står i `abilityManaCostByType`.
 - Tryck på förmågeknapparna (`#ab1`–`#ab4`) och på snabbfacket.
 - Långtryck på ett föremål öppnar en meny för att sälja eller släppa det (`showItemContextMenu`).
 - På låga skärmar är autozoom 1,2 (`zoomFactor`). På touch tvingas `uiMode` till `'normal'`.
-- Hint längst ner: "Dra med fingret…" (`#mobileHint`).
+- Hint längst ner: "Dra med fingret…" (`#mobileHint`). Döljs när spelaren har dragit joysticken första gången.
+- På pekskärm (liggande, låg skärm) döljs sifferetiketten 1–4 på förmågeknapparna, och 🏳️ Ge upp ligger strax under XP-baren (top 44px) i stället för över toppraden.
+- På låga skärmar (`max-height: 500px`) har modalerna (level-up, butiker, kista, start, databas, changelog, slutskärm) mindre marginaler, mindre rubrik och `max-height: calc(100dvh - 12px)`. Pausmenyn är oförändrad.
+- Textfält har 16px text på pekskärm (annars zoomar iOS). `overscroll-behavior: none` på html/body och ingen textmarkering i `#wrap`.
 - Som app körs spelet i liggande läge och fullskärm.
 
 ---
@@ -508,6 +511,14 @@ Manakostnader står i `abilityManaCostByType`.
 
 ## 7. Idéer och önskemål inför framtiden
 
+- **Mobilförslag (2026-12-10, ej gjorda, användaren ska ta ställning):**
+  - Större knappar uppe till höger på telefon (⏸️, 1x, Grafik, −/+ är 26 px; rekommenderat är ~40 px).
+  - Dölj FPS och/eller grisstatistiken (🐷 hp · dmg) i toppraden på telefon, så att den inte blir trång.
+  - Stöd för skärmar med notch (`viewport-fit=cover` + `env(safe-area-inset-*)`).
+  - Mer kompakt pausmeny på telefon (förmågebeskrivningarna är långa).
+  - Fast joystick (alltid på samma ställe nere till vänster) som alternativ till dagens "dra var som helst".
+  - Vibration (`navigator.vibrate`) när hjälten tar skada eller levlar.
+
 - **Nästa steg (fråga mig först):** dela upp `index.html` i mindre filer, så att framtida ändringar kräver mindre läsning.
 - Lansera på Google Play (se avsnitt 6).
 - **Engelska:** helst automatisk språkväxling sv/en efter enhetens språk. Inte påbörjat, och användaren har inte bestämt sig. Om det införs måste även tutorialtexterna (`tutBuildSteps`), databasen och changelogen översättas.
@@ -524,6 +535,15 @@ Manakostnader står i `abilityManaCostByType`.
 ---
 
 ## 8. Ändringslogg
+
+**2026-12-10: mobilanpassning (ej i in-game-changelogen)**
+- Förmågeknapparna på telefon: sifferetiketten (1–4) dold. Den tog halva knappen (CSS-regeln `> div:not(.cd-overlay) { flex: 1 }` träffade även `.key`) så att namnen klipptes av. Namnen är nu något större.
+- 🏳️ Ge upp på telefon flyttad till under XP-baren. Den täckte tidigare speltiden i toppraden.
+- Tipset "Dra med fingret…" försvinner när man har gått första gången.
+- Modaler på låga skärmar får mer plats (alla fyra förmågevalen vid level-up och alla butiksvaror syns utan scroll på 740×360).
+- Namnfältet på slutskärmen och rumskodsfältet: 16px text på pekskärm, så att iOS inte zoomar in.
+- `overscroll-behavior: none` (ingen dra-för-att-ladda-om i webbläsaren) och ingen textmarkering/långtrycksmeny i spel-UI:t.
+- Testat i Playwright: 640×360, 740×360, 915×412 (touch) och dator 1280×800. Konsolen ren, datorvyn oförändrad.
 
 **2026-12-06**
 - **Flytt till Claude Code:** utvecklingen sker nu i Claude Code direkt mot repot, och ändringar pushas direkt till `main`. Den här CLAUDE.md skapades från kontextfilen (kontext-5 och konversation 11), med nya arbetsregler (avsnitt 0) och testinstruktioner för molnmiljön (file:// + Playwright med mockad Supabase). `index.html` kontrollerades mot kontextfilen: alla nyaste funktioner finns. Ingen ändring i spelet.
