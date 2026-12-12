@@ -900,6 +900,8 @@
     display: flex; align-items: center; justify-content: center; border-radius: 4px;
     border: 1px solid #14171f; font-family: 'Segoe UI', Arial, sans-serif; pointer-events: none;
   }
+  /* Q/E-tangenterna finns inte på pekskärm: dölj etiketten där. */
+  @media (pointer: coarse) { .usable-key-hint { display: none; } }
   #itemContextMenu {
     display: none; position: fixed; z-index: 500;
     background: #1c2030; border: 1px solid #f2c14e; border-radius: 10px;
@@ -3315,7 +3317,7 @@ function heroSnap(h){
     atkSpeedMult:h.atkSpeedMult, atkSpeedTimer:h.atkSpeedTimer, itemAtkSpeedMult:h.itemAtkSpeedMult,
     ultimateActive:h.ultimateActive, ultimateRangeBonus:h.ultimateRangeBonus,
     kinguinCircleActive:h.kinguinCircleActive, kinguinCircleTimer:h.kinguinCircleTimer, kinguinCircleRadius:h.kinguinCircleRadius,
-    rooted:h.rooted, swingT:h.swingT, inputMx:h.inputMx, inputMy:h.inputMy,
+    rooted:h.rooted, swingT:h.swingT, atkAng:(h.atkAng==null?0:Math.round(h.atkAng*100)/100), clawToggle:h.clawToggle, inputMx:h.inputMx, inputMy:h.inputMy,
     speedBoostTimer:h.speedBoostTimer, chargeTimer:h.chargeTimer, chargeStart:h.chargeStart, chargeEnd:h.chargeEnd, chargeDuration:h.chargeDuration,
     abilityLevels:h.abilityLevels, cooldowns:h.cooldowns, cooldownMult:h.cooldownMult, statPickCounts:h.statPickCounts, perks:h.perks,
     inventory:h.inventory, usableInventory:h.usableInventory, gold:h.gold, extraSoldiers:h.extraSoldiers, hasThorns:h.hasThorns,
@@ -8406,6 +8408,10 @@ function update(dt){
         h.swingT = 0.22;
         if(h.heroType==='blood') h.clawToggle = !h.clawToggle;
         const tpos = pigPos(target);
+        // Rent visuellt: vapnet/bågen/staven siktar mot målet. Står man still
+        // (i sidled) vänder sig hjälten mot målet, annars behålls gångriktningen.
+        h.atkAng = Math.atan2(tpos.y-h.y, tpos.x-h.x);
+        if(Math.abs(h.inputMx||0) < 0.05 && Math.abs(tpos.x-h.x) > 4) h.facing = tpos.x > h.x ? 1 : -1;
         if(h.heroType==='kinguin' && h.ultimateActive){
           spawnBolt(h.x, h.y, tpos.x, tpos.y, '#e8f4ff', 'penguin');
         } else if(h.heroType==='blood' && h.bloodRageTimer>0){
@@ -8456,9 +8462,9 @@ function update(dt){
           }
         }
         if(h.heroType==='bagas'){
-          spawnArrow(h.x, h.y, tpos.x, tpos.y, h===hero?'#f2e0a0':'#c9e8ff');
+          spawnArrow(h.x + h.facing*h.radius*0.55, h.y - h.radius*0.1, tpos.x, tpos.y, h===hero?'#f2e0a0':'#c9e8ff');
         } else if(h.heroType==='magiker'){
-          spawnBolt(h.x, h.y, tpos.x, tpos.y, h===hero?'#c090ff':'#e0c0ff', 'orb');
+          spawnBolt(h.x + h.facing*h.radius*0.6, h.y - h.radius*0.9, tpos.x, tpos.y, h===hero?'#c090ff':'#e0c0ff', 'orb');
         }
         if(h.ultimateActive && h.ultimateAoeMult>0){
           const rad = h.ultimateAoeRadius||50;
@@ -8625,6 +8631,7 @@ function update(dt){
             flyingBloodOrbs.push({x:tw.x+Math.cos(ang)*15, y:tw.y+Math.sin(ang)*15, t:0, duration:0.45, rank:1, kind:'red', owner:tw.owner});
           }
           tw.swingT = 0.22;
+          tw.atkAng = Math.atan2(tp.y-tw.y, tp.x-tw.x);
           if(tw.owner.range>60) spawnArrow(tw.x, tw.y, tp.x, tp.y, '#f2c14e');
           tw.atkTimer = tw.owner.atkCooldown / (tw.owner.itemAtkSpeedMult || 1);
         }
@@ -10840,16 +10847,17 @@ function updateUI(){
       const slotEl = document.getElementById('invSlotUse'+i);
       if(!slotEl) continue;
       const keyLabel = i===0 ? 'Q' : 'E';
+      const touchUi = window.matchMedia('(pointer: coarse)').matches;
       const item = hero.usableInventory[i];
       if(item){
         const def = findInvDef(item.id);
         const stackCount = def && def.maxStack && (item.count||1)>1 ? (item.count||1) : 0;
         slotEl.innerHTML = `<span class="usable-key-hint">${keyLabel}</span>` + (def ? def.icon : '?') + (stackCount ? `<span class="inv-stack-count">${stackCount}</span>` : '');
-        slotEl.title = def ? (def.name + ' (klicka eller tryck '+keyLabel+' för att använda)') : '';
+        slotEl.title = def ? (def.name + (touchUi ? ' (tryck för att använda)' : ' (klicka eller tryck '+keyLabel+' för att använda)')) : '';
         slotEl.classList.add('has-item');
       } else {
         slotEl.innerHTML = `<span class="usable-key-hint">${keyLabel}</span>`;
-        slotEl.title = 'Tom användbar-plats (hälsodryck, manadryck, healing ward) — tangent: '+keyLabel;
+        slotEl.title = 'Tom användbar-plats (hälsodryck, manadryck, healing ward)' + (touchUi ? '' : ' — tangent: '+keyLabel);
         slotEl.classList.remove('has-item');
       }
     }
@@ -11741,6 +11749,69 @@ function drawHeroHpBar(h, isLocal){
   }
 }
 
+// Attackens framsteg 0→1 (swingT räknas ned från 0.22 när ett slag/skott sker).
+function heroAtkT(h){ return h.swingT>0 ? Math.min(1, Math.max(0, 1 - h.swingT/0.22)) : 1; }
+// Siktvinkel mot senaste målet i hjältens lokala (spegelvända) ram, begränsad.
+// Mål bakom hjälten speglas framåt så att vapnet aldrig slår bakåt.
+function heroAimLocal(h, lim){
+  const a = h.atkAng || 0;
+  const la = Math.atan2(Math.sin(a), Math.abs(Math.cos(a)));
+  return Math.max(-lim, Math.min(lim, la));
+}
+function easeOutCubic(x){ return 1 - Math.pow(1-x, 3); }
+function easeInOutQuad(x){ return x<0.5 ? 2*x*x : 1 - Math.pow(-2*x+2, 2)/2; }
+// Kinguins svärd ritat längs +x med handtaget i origo (handen). L = bladlängd.
+function drawKinguinSword(L, icy){
+  const hw = L*0.085;               // halva bladbredden
+  const g0 = L*0.11;                // där bladet börjar (efter parerstången)
+  // handtag (lindat läder)
+  ctx.fillStyle = '#5a3418';
+  ctx.fillRect(-L*0.17, -hw*0.62, L*0.25, hw*1.24);
+  ctx.strokeStyle = 'rgba(30,15,5,0.7)'; ctx.lineWidth = Math.max(0.6, L*0.022);
+  for(let i=0;i<3;i++){ const x=-L*0.13+i*L*0.07; ctx.beginPath(); ctx.moveTo(x,-hw*0.62); ctx.lineTo(x+L*0.03,hw*0.62); ctx.stroke(); }
+  // knapp (pommel)
+  ctx.fillStyle = '#f2c14e';
+  ctx.beginPath(); ctx.arc(-L*0.2, 0, hw*0.95, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#a87a10'; ctx.lineWidth = Math.max(0.6, L*0.025); ctx.stroke();
+  // blad: avsmalnande med spets
+  const bg = ctx.createLinearGradient(0,-hw,0,hw);
+  if(icy){ bg.addColorStop(0,'#ffffff'); bg.addColorStop(0.5,'#cfeaff'); bg.addColorStop(1,'#7fb4dc'); }
+  else { bg.addColorStop(0,'#ffffff'); bg.addColorStop(0.45,'#dfe4ec'); bg.addColorStop(1,'#8e97a8'); }
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.moveTo(g0, -hw);
+  ctx.lineTo(L*0.86, -hw*0.85);
+  ctx.lineTo(L*1.06, 0);
+  ctx.lineTo(L*0.86, hw*0.85);
+  ctx.lineTo(g0, hw);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(35,40,55,0.85)'; ctx.lineWidth = Math.max(0.7, L*0.03); ctx.stroke();
+  // blodränna (fuller)
+  ctx.strokeStyle = icy ? 'rgba(90,150,200,0.8)' : 'rgba(110,120,140,0.75)'; ctx.lineWidth = Math.max(0.6, L*0.025);
+  ctx.beginPath(); ctx.moveTo(g0+L*0.05, 0); ctx.lineTo(L*0.78, 0); ctx.stroke();
+  // parerstång (guld, lätt böjd)
+  ctx.fillStyle = '#f2c14e'; ctx.strokeStyle = '#a87a10'; ctx.lineWidth = Math.max(0.6, L*0.025);
+  ctx.beginPath();
+  ctx.moveTo(g0-L*0.05, -hw*3.0);
+  ctx.quadraticCurveTo(g0+L*0.02, -hw*1.2, g0+L*0.01, 0);
+  ctx.quadraticCurveTo(g0+L*0.02, hw*1.2, g0-L*0.05, hw*3.0);
+  ctx.lineTo(g0-L*0.01, hw*3.1);
+  ctx.quadraticCurveTo(g0+L*0.07, hw*1.2, g0+L*0.07, 0);
+  ctx.quadraticCurveTo(g0+L*0.07, -hw*1.2, g0-L*0.01, -hw*3.1);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#e0405a';
+  ctx.beginPath(); ctx.arc(g0+L*0.03, 0, hw*0.55, 0, 7); ctx.fill();
+}
+// Svärdsarmens pose vid attackframsteg t (0→1). Returnerar arm- och svärdsvinkel.
+function kinguinSwordPose(t, aim){
+  const IDLE = -0.8, UP = -2.15, DOWN = 1.05;
+  let sw, aimW;
+  if(t >= 1){ sw = IDLE; aimW = 0; }
+  else if(t < 0.42){ sw = UP + (DOWN-UP)*easeOutCubic(t/0.42); aimW = 1; }
+  else { const k = easeInOutQuad((t-0.42)/0.58); sw = DOWN + (IDLE-DOWN)*k; aimW = 1-k; }
+  sw += aim*aimW;
+  return { sw, arm: sw*0.55 + 0.75 };
+}
 function drawPenguinHero(h, isLocal){
   ctx.save();
   drawHeroRings(h, isLocal);
@@ -11797,8 +11868,6 @@ function drawPenguinHero(h, isLocal){
   ctx.fillStyle = '#1c1f26';
   ctx.save(); ctx.translate(-R*0.62,-R*0.02); ctx.rotate(-0.4+waddle*2);
   ctx.beginPath(); ctx.ellipse(0,0,R*0.17,R*0.48,0,0,7); ctx.fill(); ctx.restore();
-  ctx.save(); ctx.translate(R*0.65,0); ctx.rotate(0.5-waddle*2);
-  ctx.beginPath(); ctx.ellipse(0,0,R*0.17,R*0.48,0,0,7); ctx.fill(); ctx.restore();
 
   ctx.fillStyle = '#1c1f26';
   ctx.beginPath(); ctx.arc(0,-R*0.82,R*0.48,0,7); ctx.fill();
@@ -11824,12 +11893,48 @@ function drawPenguinHero(h, isLocal){
   ctx.fillStyle = '#e0405a';
   ctx.beginPath(); ctx.arc(-R*0.06,-R*1.24,2.1,0,7); ctx.fill();
 
-  const swing = h.swingT>0 ? (0.22-h.swingT)/0.22 : 0;
+  // Svärdsarm: svärdet sitter i fenans spets (handen) och svingas i en båge mot målet.
+  const atkT = heroAtkT(h);
+  const aim = heroAimLocal(h, 0.9);
+  const shX = R*0.42, shY = -R*0.12, armLen = R*0.5, swordL = R*1.35;
+  const icy = !!h.ultimateActive;
+  const poseAt = (t)=>{
+    const ps = kinguinSwordPose(t, aim);
+    const hx = shX + Math.cos(ps.arm)*armLen, hy = shY + Math.sin(ps.arm)*armLen;
+    return { hx, hy, sw: ps.sw, arm: ps.arm };
+  };
+  const pose = poseAt(atkT);
+  // hugg-spår (bara under själva hugget)
+  if(atkT < 0.62){
+    const tEnd = Math.min(atkT, 0.42), tStart = Math.max(0, tEnd-0.3);
+    const fade = 1 - atkT/0.62;
+    if(tEnd > tStart + 0.01){
+      const outer = [], inner = [];
+      for(let i=0;i<=8;i++){
+        const ps = poseAt(tStart + (tEnd-tStart)*i/8);
+        outer.push([ps.hx + Math.cos(ps.sw)*swordL*1.02, ps.hy + Math.sin(ps.sw)*swordL*1.02]);
+        inner.push([ps.hx + Math.cos(ps.sw)*swordL*0.45, ps.hy + Math.sin(ps.sw)*swordL*0.45]);
+      }
+      ctx.fillStyle = icy ? `rgba(190,230,255,${0.55*fade})` : `rgba(255,250,235,${0.5*fade})`;
+      ctx.beginPath();
+      ctx.moveTo(outer[0][0], outer[0][1]);
+      for(let i=1;i<outer.length;i++) ctx.lineTo(outer[i][0], outer[i][1]);
+      for(let i=inner.length-1;i>=0;i--) ctx.lineTo(inner[i][0], inner[i][1]);
+      ctx.closePath(); ctx.fill();
+    }
+  }
   ctx.save();
-  ctx.translate(R*0.5,0);
-  ctx.rotate(-1.2+swing*1.8);
-  ctx.strokeStyle = '#c9cdd6'; ctx.lineWidth = 3; ctx.lineCap='round';
-  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(R*1.25,0); ctx.stroke();
+  ctx.translate(pose.hx, pose.hy);
+  ctx.rotate(pose.sw);
+  drawKinguinSword(swordL, icy);
+  ctx.restore();
+  // fenan (armen) ritas över handtaget så att det ser ut som att den greppar svärdet
+  ctx.fillStyle = '#1c1f26';
+  ctx.save();
+  ctx.translate(shX, shY);
+  ctx.rotate(pose.arm);
+  ctx.beginPath(); ctx.ellipse(armLen*0.5, 0, armLen*0.62, R*0.17, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(armLen, 0, R*0.13, 0, 7); ctx.fill();
   ctx.restore();
 
   ctx.restore();
@@ -11877,17 +11982,39 @@ function drawArcherHero(h, isLocal){
   ctx.fillStyle = '#fff';
   ctx.beginPath(); ctx.arc(R*0.12,-R*0.79,1.6,0,7); ctx.fill();
 
-  const drawAmt = h.swingT>0 ? (0.22-h.swingT)/0.22 : 0;
+  // Bågen siktar mot målet. Efter skottet vibrerar strängen, sedan läggs en ny pil an och dras.
+  const atkT = heroAtkT(h);
+  const aimB = h.swingT>0 ? heroAimLocal(h, 0.8) : 0;
+  const pull = atkT >= 1 ? 0.45 : (atkT < 0.45 ? 0 : 0.45*easeInOutQuad((atkT-0.45)/0.55));
+  const twang = atkT < 0.45 ? Math.sin(atkT*Math.PI*9) * (1-atkT/0.45) * R*0.12 : 0;
+  const bowR = R*0.55;
   ctx.save();
-  ctx.translate(R*0.5,-R*0.05);
-  ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 2.5; ctx.lineCap='round';
-  ctx.beginPath(); ctx.arc(0,0,R*0.5,-1.0,1.0); ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(Math.cos(-1.0)*R*0.5, Math.sin(-1.0)*R*0.5);
-  ctx.lineTo(-R*0.2*(1+drawAmt*0.9), 0);
-  ctx.lineTo(Math.cos(1.0)*R*0.5, Math.sin(1.0)*R*0.5);
-  ctx.stroke();
+  ctx.translate(R*0.42,-R*0.08);
+  ctx.rotate(aimB);
+  const tipA = { x: Math.cos(-1.05)*bowR - R*0.28, y: Math.sin(-1.05)*bowR };
+  const tipB = { x: Math.cos(1.05)*bowR - R*0.28, y: Math.sin(1.05)*bowR };
+  const strX = tipA.x - pull*R*0.75 + twang;
+  // sträng
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(tipA.x, tipA.y); ctx.lineTo(strX, 0); ctx.lineTo(tipB.x, tipB.y); ctx.stroke();
+  // pålagd pil (syns inte direkt efter skottet)
+  if(atkT >= 0.5){
+    ctx.strokeStyle = '#c9a26a'; ctx.lineWidth = 1.6; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(strX, 0); ctx.lineTo(strX + R*1.0, 0); ctx.stroke();
+    ctx.fillStyle = '#d8dde6';
+    ctx.beginPath(); ctx.moveTo(strX + R*1.18, 0); ctx.lineTo(strX + R*0.98, -R*0.1); ctx.lineTo(strX + R*0.98, R*0.1); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = accent; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(strX + R*0.12, 0); ctx.lineTo(strX - R*0.02, -R*0.1); ctx.moveTo(strX + R*0.12, 0); ctx.lineTo(strX - R*0.02, R*0.1); ctx.stroke();
+  }
+  // bågen (böjd trästav med lindat grepp)
+  ctx.strokeStyle = '#8a5a2a'; ctx.lineWidth = 2.6; ctx.lineCap='round';
+  ctx.beginPath(); ctx.arc(-R*0.28,0,bowR,-1.05,1.05); ctx.stroke();
+  ctx.strokeStyle = '#5a3418'; ctx.lineWidth = 3.4;
+  ctx.beginPath(); ctx.arc(-R*0.28,0,bowR,-0.22,0.22); ctx.stroke();
+  // händer: främre handen på greppet, bakre vid strängen
+  ctx.fillStyle = '#c99a70';
+  ctx.beginPath(); ctx.arc(bowR - R*0.3, 0, R*0.12, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(strX - R*0.04, 0, R*0.11, 0, 7); ctx.fill();
   ctx.restore();
 
   ctx.restore();
@@ -11920,17 +12047,30 @@ function drawMageHero(h, isLocal){
   ctx.translate(h.x, h.y+bob);
   ctx.scale(h.facing, 1);
 
-  // staff (behind)
-  const castPulse = h.swingT>0 ? (0.22-h.swingT)/0.22 : 0;
+  // Staven hålls i främre handen. Vid kast lutas den fram mot målet och kristallen blixtrar till.
+  const atkT = heroAtkT(h);
+  const thrust = atkT < 1 ? (atkT < 0.25 ? easeOutCubic(atkT/0.25) : 1 - easeInOutQuad((atkT-0.25)/0.75)) : 0;
+  const flash = atkT < 1 ? Math.max(0, 1 - atkT/0.6) : 0;
+  const aimM = h.swingT>0 ? heroAimLocal(h, 0.7) : 0;
+  const staffTilt = 0.12 + thrust*(0.55 + aimM*0.6);
+  const castPulse = flash;
   ctx.save();
-  ctx.translate(-R*0.5, R*0.1);
-  ctx.rotate(-0.15);
+  ctx.translate(R*0.5, R*0.05);
+  ctx.rotate(staffTilt);
   ctx.strokeStyle = '#5a3c22'; ctx.lineWidth = 3; ctx.lineCap='round';
-  ctx.beginPath(); ctx.moveTo(0,R*0.9); ctx.lineTo(0,-R*0.9); ctx.stroke();
-  const orbGlow = ctx.createRadialGradient(0,-R*0.95,0,0,-R*0.95,6+castPulse*4);
+  ctx.beginPath(); ctx.moveTo(0,R*0.85); ctx.lineTo(0,-R*0.85); ctx.stroke();
+  // klo som håller kristallen
+  ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(-R*0.16,-R*1.08); ctx.quadraticCurveTo(-R*0.18,-R*0.86,0,-R*0.82); ctx.quadraticCurveTo(R*0.18,-R*0.86,R*0.16,-R*1.08); ctx.stroke();
+  const orbR = 6+castPulse*5;
+  const orbGlow = ctx.createRadialGradient(0,-R*0.98,0,0,-R*0.98,orbR);
   orbGlow.addColorStop(0,'#ffffff'); orbGlow.addColorStop(0.5,trimColor); orbGlow.addColorStop(1,'rgba(0,0,0,0)');
   ctx.fillStyle = orbGlow;
-  ctx.beginPath(); ctx.arc(0,-R*0.95,6+castPulse*4,0,7); ctx.fill();
+  ctx.beginPath(); ctx.arc(0,-R*0.98,orbR,0,7); ctx.fill();
+  if(flash > 0){
+    ctx.strokeStyle = `rgba(255,255,255,${0.7*flash})`; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0,-R*0.98,R*0.35 + (1-flash)*R*0.6,0,7); ctx.stroke();
+  }
   ctx.restore();
 
   // robe (cone-ish body)
@@ -11943,6 +12083,10 @@ function drawMageHero(h, isLocal){
   ctx.closePath(); ctx.fill();
   ctx.strokeStyle = trimColor; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(-R*0.5,R*0.35); ctx.lineTo(R*0.5,R*0.35); ctx.stroke();
+
+  // hand på staven
+  ctx.fillStyle = '#e8b98a';
+  ctx.beginPath(); ctx.arc(R*0.5 + Math.sin(staffTilt)*R*0.05, R*0.05 - Math.cos(staffTilt)*R*0.05, R*0.12, 0, 7); ctx.fill();
 
   // head
   ctx.fillStyle = '#e8b98a';
@@ -11998,11 +12142,20 @@ function drawStoneyHero(h, isLocal){
   ctx.fillRect(R*0.16, R*0.5, R*0.34, R*0.5);
 
   // arms (front arm punches forward/rotates when attacking)
-  const stoneySwing = h.swingT>0 ? (0.22-h.swingT)/0.22 : 0;
-  const stoneyPunch = Math.sin(stoneySwing*Math.PI);
+  const stT = heroAtkT(h);
+  const stoneyPunch = stT >= 1 ? 0 : (stT < 0.25 ? easeOutCubic(stT/0.25) : 1 - easeInOutQuad((stT-0.25)/0.75));
+  const aimS = h.swingT>0 ? heroAimLocal(h, 0.7) : 0;
+  const pdx = Math.cos(aimS)*stoneyPunch*R*0.55, pdy = Math.sin(aimS)*stoneyPunch*R*0.55;
   ctx.fillStyle = isLocal ? '#8a7d6e' : '#5c6a7d';
   ctx.beginPath(); ctx.ellipse(-R*0.68, R*0.05, R*0.22, R*0.42, -0.2, 0, 7); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(R*0.68 + stoneyPunch*R*0.35, R*0.05 - stoneyPunch*R*0.1, R*0.22, R*0.42, 0.2 - stoneyPunch*0.9, 0, 7); ctx.fill();
+  // främre armen sträcks ut mot målet (ellipsen vrids till vågrät under stöten)
+  ctx.beginPath(); ctx.ellipse(R*0.68 + pdx, R*0.05 + pdy - stoneyPunch*R*0.1, R*0.22, R*0.42 + stoneyPunch*R*0.06, 0.2 - stoneyPunch*(1.77 - aimS), 0, 7); ctx.fill();
+  if(stoneyPunch > 0.6){
+    // dammstöt vid knytnäven
+    ctx.fillStyle = `rgba(200,180,140,${(stoneyPunch-0.6)*1.2})`;
+    const fx = R*0.68 + pdx + Math.cos(aimS)*R*0.45, fy = R*0.05 + pdy + Math.sin(aimS)*R*0.45;
+    ctx.beginPath(); ctx.arc(fx, fy, R*0.18 + (1-stoneyPunch)*R*0.4, 0, 7); ctx.fill();
+  }
 
   // chunky torso (rock)
   const bodyGrd = ctx.createLinearGradient(0,-R*0.7,0,R*0.7);
@@ -12124,16 +12277,36 @@ function drawBloodHero(h, isLocal){
   ctx.beginPath(); ctx.moveTo(-R*0.4,-R*0.5); ctx.lineTo(R*0.3,R*0.4); ctx.stroke();
 
   // Arms: bare fists in normal form, clawed demon hands once transformed.
-  const swing = h.swingT>0 ? (0.22-h.swingT)/0.22 : 0;
+  const bT = heroAtkT(h);
+  const punchAmt = bT >= 1 ? 0 : (bT < 0.28 ? easeOutCubic(bT/0.28) : 1 - easeInOutQuad((bT-0.28)/0.72));
+  const aimBl = h.swingT>0 ? heroAimLocal(h, 0.8) : 0;
   function drawArm(sideSign, isActiveSwing){
     ctx.save();
     ctx.translate(sideSign*R*0.5, -R*0.05);
+    // vila: armarna böjda uppåt i garde; slag: armen skjuts rakt fram mot målet
     const restAngle = sideSign>0 ? -1.2 : Math.PI+1.2;
-    const swingAngle = isActiveSwing ? restAngle + sideSign*swing*1.8 : restAngle;
-    ctx.rotate(swingAngle);
+    const punchAng = aimBl - (sideSign>0 ? 0 : 0.15);
+    let ang = restAngle;
+    let len = R*0.8;
+    if(isActiveSwing && punchAmt>0){
+      // kortaste vägen från vila till slagvinkeln
+      let d = punchAng - restAngle;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      ang = restAngle + d*punchAmt;
+      len = R*(0.8 + 0.3*punchAmt) + (sideSign<0 ? R*0.5*punchAmt : 0);
+    }
+    ctx.rotate(ang);
     ctx.strokeStyle = raging ? '#8a1020' : skinTone; ctx.lineWidth = raging ? 5 : 6;
     ctx.lineCap='round';
-    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(R*0.8,0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(len,0); ctx.stroke();
+    ctx.translate(len - R*0.8, 0);
+    if(isActiveSwing && punchAmt>0.55){
+      ctx.strokeStyle = raging ? `rgba(255,60,60,${(punchAmt-0.55)*1.6})` : `rgba(255,255,255,${(punchAmt-0.55)*1.2})`;
+      ctx.lineWidth = 1.4;
+      for(const si of [-1,1]){
+        ctx.beginPath(); ctx.moveTo(R*0.62, si*R*0.26); ctx.lineTo(R*0.15, si*R*0.32); ctx.stroke();
+      }
+    }
     if(raging){
       // clawed demon hand
       ctx.fillStyle = '#ff3040';
@@ -12248,7 +12421,7 @@ function drawPerkTwin(tw){
   if(tw.dead) return;
   const proxy = {
     heroType: tw.owner.heroType, x:tw.x, y:tw.y, radius:tw.owner.radius, facing:tw.facing||1,
-    inputMx:0, inputMy:0, swingT:tw.swingT||0,
+    inputMx:0, inputMy:0, swingT:tw.swingT||0, atkAng:tw.atkAng||0,
     health:tw.hp, maxHealth:tw.maxHp, range:tw.owner.range,
     ultimateActive:false, kinguinCircleActive:false, invulnTimer:0,
     clawToggle:false, chargeTimer:0, stoneyShieldActive:false, rooted:false,

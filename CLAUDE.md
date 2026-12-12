@@ -1,7 +1,7 @@
 # CLAUDE.md — Kinguin's Försvar
 
 Projektkontext för Claude Code. Filen ersätter handoff-filerna `kinguin-forsvar-kontext-1…5`.
-Senast uppdaterad: 2026-12-10 (helskärm och kamerahål på mobil).
+Senast uppdaterad: 2026-12-12 (nytt svärd för Kinguin, ny ikon, attackanimationer, Q/E dolt på mobil).
 
 ---
 
@@ -94,7 +94,7 @@ Manakostnader står i `abilityManaCostByType`.
 **Styrning på dator** (keydown-lyssnaren runt `window.addEventListener('keydown'`)
 - **Gå:** W A S D eller piltangenterna.
 - **Förmågor:** 1–4 (`useAbilityLocal(n)`). Placeringsförmågor kräver ett klick på kartan (`isPlacementAbility`, `handlePlacementClick`).
-- **Snabbfack (drycker):** Q och E (`clickUsableSlot(0/1)`).
+- **Snabbfack (drycker):** Q och E (`clickUsableSlot(0/1)`). Etiketterna Q/E (`.usable-key-hint`) döljs på pekskärm.
 - **Butiker:** R = Butiken, F = Föremålsbutiken, T = Svintorns butik (`toggleShopKey`). Fungerar när man står i butikens ingång, eller överallt med perken Online shopping. Esc stänger butiken.
 - **Mellanslag:** paus. Stänger även databasen om den är öppen.
 - **G:** växlar spelhastighet 1x/2x (`toggleGameSpeed`, `gameSpeedMult`).
@@ -133,7 +133,7 @@ Manakostnader står i `abilityManaCostByType`.
   - Cache `kf-v1`, network-first (`cache:'no-cache'`), bara same-origin GET, offline-fallback.
   - Om caching-strategin ändras: bumpa cache-namnet.
   - Kommentaren i filen nämner fortfarande Netlify. Den är inaktuell men ofarlig.
-- `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`: ligger **i rotmappen**, inga undermappar. Användaren laddade tidigare upp via mobilens webbläsare, som inte kan ladda upp mappar.
+- `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`: ligger **i rotmappen**, inga undermappar. Nya från 2026-12-12 (Kinguin med riktigt svärd, konturer). Ritades med canvas i Playwright (samma `drawKinguinSword` som i spelet); maskable har innehållet i 80 %-zonen. Användaren laddade tidigare upp via mobilens webbläsare, som inte kan ladda upp mappar.
 - `.nojekyll`: tom fil som krävs för att `.well-known` ska publiceras.
 - `.well-known/assetlinks.json`: Digital Asset Links för Android-appen (se nedan).
 
@@ -197,6 +197,11 @@ Manakostnader står i `abilityManaCostByType`.
   - Specialfunktioner: `castFireball`, `castBagasSkrack`, `placeBagasBarricade`, `castStoneyGruskraft`, `triggerHardenedSkin`, `castBloodrush`, `castBloodlure`, `triggerBloodRage`, `applyBloodOrbEffect`.
   - Siffror och skalning: `kinguinAbilityStats`, `bagasAbilityStats`, `magikerAbilityStats`, `stoneyAbilityStats`, `bloodAbilityStats` (`abilityStatsFnByType`) och `abilityStatLine`.
   - Mana: `abilityManaCostByType`, `showManaWarning`. Cooldown: `cooldownMax`.
+- **Attackanimationer (bara visuellt):** vid varje grundattack sätts `h.swingT = 0.22` och `h.atkAng` (vinkel mot målet). Står hjälten still i sidled vänds den mot målet. `heroAtkT(h)` ger framsteg 0→1 och `heroAimLocal(h, lim)` siktvinkeln i hjältens spegelvända ram (mål bakom speglas framåt). `atkAng` och `clawToggle` finns i `heroSnap`.
+  - Kinguin: riktigt svärd (`drawKinguinSword(L, icy)`, isblått under Penguinbear) i fenans spets, hugg i båge med spår (`kinguinSwordPose`).
+  - Bågas: bågen siktar mot målet, strängen vibrerar efter skottet och en ny pil läggs an. Pilen skjuts från bågen.
+  - Ont i Mage: staven i främre handen lutas fram, kristallen blixtrar. Klotet skjuts från stavens topp.
+  - Stoney: rak stöt mot målet med dammpuff. Bobby: båda armarna slår framåt (förut slog bakre armen bakåt).
 - Minions: `spawnZombiePenguin`, `spawnSlime`, `spawnFireGolem`, `spawnStoneSoldier` (`stoneySpawnThreshold`, `stoneySoldierTierMult`), `spawnSkeleton` (Mörk bok), `spawnPerkTwin` (Tvilling). Bågas dubbelgångare ligger i `clones`. Separation: `applyFriendlySeparation`, `minionSeparationVector`.
 
 ### Nivåer och XP
@@ -505,6 +510,8 @@ Manakostnader står i `abilityManaCostByType`.
 
 **Att besluta:** appen har tre namn, se avsnitt 7.
 
+**Ny ikon (2026-12-12):** ikonfilerna på sajten är utbytta. Android-appens ikon på hemskärmen och i Play Butik ändras **inte** förrän en ny build görs i PWABuilder (samma signeringsnyckel, högre versionsnummer) och laddas upp. Butiksikonen i Play Console laddas upp separat (512×512, kan använda `icon-512.png`).
+
 ### Övrigt påbörjat
 - Säkerhetsåtgärd för topplistan (RLS/DELETE och admin-lösenord) bör göras före publik lansering.
 - Fantom-Bossvin: väntar på detaljer från användaren.
@@ -536,6 +543,14 @@ Manakostnader står i `abilityManaCostByType`.
 ---
 
 ## 8. Ändringslogg
+
+**2026-12-12: svärd, ikon och attackanimationer (ej i in-game-changelogen)**
+- Kinguins svärd var bara ett streck som utgick från axeln. Nu ett riktigt svärd (blad med spets och blodränna, guldparerstång med rubin, lindat handtag, knapp) som hålls i fenans spets. Hugget går i en båge mot målet med ett ljust spår; isblått under Penguinbear.
+- Ny ikon (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`) med samma Kinguin och tydligt svärd. Appen i Google Play behöver ny build för att få den (se avsnitt 6).
+- Översyn av attackanimationer: hjältarna vänds mot målet när de står still och vapnen siktar mot målet. Bågas: sträng som vibrerar och ny pil som läggs an; pilen startar vid bågen. Mage: staven i handen, lutas fram och kristallen blixtrar; klotet startar vid staven. Stoney: snabb stöt mot målet med dammpuff. Bobby: bakre armen slog bakåt, nu slår båda framåt.
+- Snabbfacket: Q/E-etiketterna och "tryck Q"-tips i tooltip visas inte längre på pekskärm.
+- Multiplayer: `atkAng` och `clawToggle` läggs i `heroSnap` så att gästen ser samma sikte.
+- Testat i Playwright: alla fem hjältar på dator 1280×800 och mobil 800×380 (touch), konsolen ren; posebilder av alla attackfaser granskade. Inte testat på riktig telefon eller i multiplayer med två enheter.
 
 **2026-12-10 (2): helskärm och kamerahål (ej i in-game-changelogen)**
 - Användaren såg en svart, oanvänd rand överst när spelet körs som webbapp på mobil.
